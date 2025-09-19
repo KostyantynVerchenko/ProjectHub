@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Главная</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 0; }
+        header {
+            background: #333;
+            color: #fff;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header .user-info {
+            font-size: 14px;
+        }
+        main {
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h2>ProjectHub</h2>
+    <div class="user-info">
+        <span th:text="${displayName}">Display Name</span>
+        (<span th:text="${email}">email@example.com</span>)
+        |
+        <a href="/logout" style="color: #fff;">Выйти</a>
+    </div>
+</header>
+
+<main>
+    <h3>Добро пожаловать!</h3>
+    <p>Это ваша главная страница после входа.</p>
+</main>
+</body>
+</html>
