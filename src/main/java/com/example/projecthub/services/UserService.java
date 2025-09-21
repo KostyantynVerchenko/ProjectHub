@@ -4,8 +4,12 @@ import com.example.projecthub.entities.Role;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.RoleRepository;
 import com.example.projecthub.repositories.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserService {
@@ -24,9 +28,26 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
-    public User updateUser(User user, String displayName, String bio) {
+    @Transactional
+    public User updateUser(User user, String displayName, String bio, String firstName, String lastName) {
         user.setDisplayName(displayName);
         user.setBio(bio);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        return userRepository.save(user);
+    }
+
+    @Transactional
+    public User updateUserByAdmin(User user, String email, String displayName, String bio, String firstName, String lastName) {
+        if (!user.getEmail().equalsIgnoreCase(email) &&
+                userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email already in use: " + email);
+        }
+        user.setEmail(email);
+        user.setDisplayName(displayName);
+        user.setBio(bio);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
         return userRepository.save(user);
     }
 
@@ -49,5 +70,24 @@ public class UserService {
         user.getRoles().add(role);
 
         return userRepository.save(user);
+    }
+
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public User findById(long id) {
+        return userRepository.findById(id);
+    }
+
+    @Transactional
+    public User updateRoleForUser(User user, Set<Role> roles) {
+        user.setRoles(roles);
+        return userRepository.save(user);
+    }
+
+    @Transactional
+    public void deleteUserById(long id) {
+        userRepository.deleteById(id);
     }
 }

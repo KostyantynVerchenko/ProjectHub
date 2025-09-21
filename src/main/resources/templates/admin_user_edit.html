@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit User (Admin)</title>
+</head>
+<body>
+<h1>Edit User</h1>
+
+<form th:action="@{|/admin/users/${id}/edit|}" method="post">
+    <div>
+        <label>Email:</label><br/>
+        <input type="email" name="email" th:value="${email}" required/>
+    </div>
+
+    <div>
+        <label>Display Name:</label><br/>
+        <input type="text" name="displayName" th:value="${displayName}" required/>
+    </div>
+
+    <div>
+        <label>First Name:</label><br/>
+        <input type="text" name="firstName" th:value="${firstName}"/>
+    </div>
+
+    <div>
+        <label>Last Name:</label><br/>
+        <input type="text" name="lastName" th:value="${lastName}"/>
+    </div>
+
+    <div>
+        <label>Bio:</label><br/>
+        <textarea name="bio" rows="4" cols="40" th:text="${bio}"></textarea>
+    </div>
+
+    <div style="margin-top:10px;">
+        <button type="submit">Save</button>
+    </div>
+</form>
+
+<p><a href="/admin/users">Cancel</a></p>
+</body>
+</html>
