@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title th:text="${project.id == null ? 'Create Project' : 'Edit Project'}"></title>
+</head>
+<body>
+<h1 th:text="${project.id == null ? 'Create New Project' : 'Edit Project'}"></h1>
+
+<form th:action="@{${project.id == null ? '/projects' : '/projects/' + project.id}}"
+      th:object="${project}" method="post">
+  <div>
+    <label>Project Key:</label>
+    <input type="text" th:field="*{projectKey}" th:readonly="${project.id != null}">
+  </div>
+  <div>
+    <label>Name:</label>
+    <input type="text" th:field="*{name}">
+  </div>
+  <div>
+    <label>Description:</label>
+    <textarea th:field="*{description}"></textarea>
+  </div>
+  <div>
+    <label>Status:</label>
+    <select th:field="*{status}">
+      <option value="PLANNED">Planned</option>
+      <option value="ACTIVE">Active</option>
+      <option value="ON_HOLD">On Hold</option>
+      <option value="COMPLETED">Completed</option>
+      <option value="ARCHIVED">Archived</option>
+    </select>
+  </div>
+  <div>
+    <label>Visibility:</label>
+    <select th:field="*{visibility}">
+      <option value="PRIVATE">Private</option>
+      <option value="PUBLIC">Public</option>
+    </select>
+  </div>
+  <button type="submit">Save</button>
+</form>
+
+<a th:href="@{/projects}">Back to Projects</a>
+</body>
+</html>
