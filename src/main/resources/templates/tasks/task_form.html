@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title th:text="${task.id == null ? 'Create Task' : 'Edit Task'}"></title>
+</head>
+<body>
+<h1 th:text="${task.id == null ? 'Create New Task' : 'Edit Task'}"></h1>
+
+<form th:action="${task.id == null} ?
+                 @{/projects/{id}/tasks(id=${project.id})} :
+                 @{/tasks/{id}(id=${task.id})}"
+      th:object="${task}" method="post">
+
+  <div>
+    <label>Title:</label>
+    <input type="text" th:field="*{title}">
+  </div>
+
+  <div>
+    <label>Description:</label>
+    <textarea th:field="*{description}"></textarea>
+  </div>
+
+  <div>
+    <label>Estimate (minutes):</label>
+    <input type="number" th:field="*{estimateMinutes}">
+  </div>
+
+  <div>
+    <label>Due Date:</label>
+    <input type="date" th:field="*{dueDate}">
+  </div>
+
+  <div>
+    <label>Assignee (email):</label>
+    <input type="text" name="assigneeEmail">
+  </div>
+
+  <button type="submit">Save</button>
+</form>
+
+<a th:href="@{/projects/{id}/tasks(id=${project.id})}">Back to Tasks</a>
+</body>
+</html>
