@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>Manage Tags</title>
+</head>
+<body>
+<h1>Manage Tags for Task: <span th:text="${task.title}"></span></h1>
+
+<h3>Current Tags</h3>
+<div th:if="${#lists.isEmpty(tags)}">
+  <p>No tags assigned yet.</p>
+</div>
+<ul th:if="${!#lists.isEmpty(tags)}">
+  <li th:each="tag : ${tags}">
+    <span th:text="${tag.name}"></span>
+    <span style="display:inline-block;width:20px;height:20px;border:1px solid #000;"
+          th:style="'background-color:' + ${tag.colorHex}"></span>
+    |
+    <a th:href="@{/tasks/{taskId}/tags/{tagId}/edit(taskId=${task.id},tagId=${tag.id})}">Edit</a> |
+    <form th:action="@{/tasks/{taskId}/tags/{tagId}/delete(taskId=${task.id},tagId=${tag.id})}"
+          method="post" style="display:inline">
+      <button type="submit">Remove</button>
+    </form>
+  </li>
+</ul>
+
+<hr/>
+
+<h3>Add New Tag</h3>
+<form th:action="@{/tasks/{id}/tags/add(id=${task.id})}" method="post">
+  <label>Name:</label>
+  <input type="text" name="name" required/><br/>
+  <label>Slug:</label>
+  <input type="text" name="slug" required/><br/>
+  <label>Color:</label>
+  <input type="color" name="colorHex" value="#000000"/><br/>
+  <button type="submit">Add</button>
+</form>
+
+<br/>
+<a th:href="@{/tasks/{id}(id=${task.id})}">Back to Task</a>
+</body>
+</html>

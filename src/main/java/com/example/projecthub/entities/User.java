@@ -1,8 +1,6 @@
 package com.example.projecthub.entities;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -11,8 +9,6 @@ import java.util.*;
 
 @Entity
 @Table(name = "users")
-@Getter
-@Setter
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -230,5 +226,29 @@ public class User {
 
     public void setRoles(Set<Role> roles) {
         this.roles = roles;
+    }
+
+    public List<Project> getProjects() {
+        return projects;
+    }
+
+    public void setProjects(List<Project> projects) {
+        this.projects = projects;
+    }
+
+    public List<Project> getCreatedProjects() {
+        return createdProjects;
+    }
+
+    public void setCreatedProjects(List<Project> createdProjects) {
+        this.createdProjects = createdProjects;
+    }
+
+    public Set<ProjectMember> getProjectMemberships() {
+        return projectMemberships;
+    }
+
+    public void setProjectMemberships(Set<ProjectMember> projectMemberships) {
+        this.projectMemberships = projectMemberships;
     }
 }

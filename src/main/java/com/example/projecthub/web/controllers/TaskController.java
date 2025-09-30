@@ -1,12 +1,7 @@
 package com.example.projecthub.web.controllers;
 
-import com.example.projecthub.entities.Project;
-import com.example.projecthub.entities.Task;
-import com.example.projecthub.entities.TaskStatus;
-import com.example.projecthub.entities.User;
-import com.example.projecthub.services.ProjectService;
-import com.example.projecthub.services.TaskService;
-import com.example.projecthub.services.UserService;
+import com.example.projecthub.entities.*;
+import com.example.projecthub.services.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,18 +12,23 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Controller
 public class TaskController {
 
+    private final CommentService commentService;
+    private final TagService tagService;
     private TaskService taskService;
     private ProjectService projectService;
     private UserService userService;
 
-    public TaskController(TaskService taskService, ProjectService projectService, UserService userService) {
+    public TaskController(TaskService taskService, ProjectService projectService, UserService userService, CommentService commentService, TagService tagService) {
         this.taskService = taskService;
         this.projectService = projectService;
         this.userService = userService;
+        this.commentService = commentService;
+        this.tagService = tagService;
     }
 
     @GetMapping("/projects/{id}/tasks")
@@ -67,10 +67,13 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{id}")
-    public String showTask(@PathVariable Long id, Model model) {
+    public String showTask(@PathVariable Long id, Model model, Principal principal) {
         Task task = taskService.getTaskById(id);
+        List<Comment> comments = commentService.getComments(task);
         model.addAttribute("task", task);
         model.addAttribute("project", task.getProject());
+        model.addAttribute("comments", comments);
+        model.addAttribute("currentUser", userService.findByEmail(principal.getName()));
 
         return "tasks/task_view";
     }
@@ -99,5 +102,88 @@ public class TaskController {
         Task task = taskService.getTaskById(id);
         taskService.deleteTask(id);
         return "redirect:/projects/" + task.getProject().getId() + "/tasks";
+    }
+
+    @PostMapping("/tasks/{id}/comments")
+    public String addComment(@PathVariable Long id, @RequestParam String body, Principal principal) {
+        Task task = taskService.getTaskById(id);
+        User user = userService.findByEmail(principal.getName());
+        commentService.addComment(task, user, body);
+
+        return "redirect:/tasks/" + task.getId();
+    }
+
+    @GetMapping("/comments/{id}/edit")
+    public String editComment(@PathVariable Long id, Model model) {
+        Comment comment = commentService.getCommentById(id);
+        model.addAttribute("comment", comment);
+        return "tasks/comment-edit";
+    }
+
+    @PostMapping("/comments/{id}/edit")
+    public String editComment(@PathVariable Long id, @RequestParam String body) {
+        Comment comment = commentService.getCommentById(id);
+        commentService.updateComment(comment, body);
+        return "redirect:/tasks/" + comment.getTask().getId();
+    }
+
+    @PostMapping("/comments/{id}/delete")
+    public String deleteComment(@PathVariable Long id) {
+        Comment comment = commentService.getCommentById(id);
+        commentService.deleteComment(comment);
+
+        return "redirect:/tasks/" + comment.getTask().getId();
+    }
+
+    @GetMapping("/tasks/{id}/tags")
+    public String taskTags(@PathVariable Long id, Model model) {
+        Task task = taskService.getTaskById(id);
+        Set<Tag> tags = task.getTags();
+        model.addAttribute("task", task);
+        model.addAttribute("tags", tags);
+
+        return "tags/task-tags";
+    }
+
+    @GetMapping("/tasks/{taskId}/tags/{tagId}/edit")
+    public String editTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, Model model) {
+        Task task = taskService.getTaskById(taskId);
+        Tag tag = tagService.getTagById(tagId);
+
+        model.addAttribute("task", task);
+        model.addAttribute("tag", tag);
+        model.addAttribute("name", tag.getName());
+        model.addAttribute("slug", tag.getSlug());
+        model.addAttribute("colorHex", tag.getColorHex());
+
+        return "tags/tag-edit";
+    }
+
+    @PostMapping("/tasks/{taskId}/tags/{tagId}/edit")
+    public String editTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex) {
+        Task task = taskService.getTaskById(taskId);
+        Tag tag = tagService.getTagById(tagId);
+
+
+        tagService.updateTag(tag, name, slug, colorHex);
+
+        return "redirect:/tasks/" + taskId + "/tags";
+    }
+
+    @PostMapping("/tasks/{taskId}/tags/{tagId}/delete")
+    public String deleteTaskTag(@PathVariable Long taskId, @PathVariable Long tagId) {
+        Task task = taskService.getTaskById(taskId);
+        Tag tag = tagService.getTagById(tagId);
+
+        tagService.deleteTagById(tagId);
+        return "redirect:/tasks/" + taskId + "/tags";
+    }
+
+    @PostMapping("/tasks/{id}/tags/add")
+    public String addTagToTask(@PathVariable Long id, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex) {
+        Task task = taskService.getTaskById(id);
+        tagService.createTag(task, name, slug, colorHex);
+
+        return "redirect:/tasks/" + id + "/tags";
     }
 }

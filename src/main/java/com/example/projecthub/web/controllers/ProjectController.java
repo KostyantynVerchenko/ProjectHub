@@ -1,7 +1,6 @@
 package com.example.projecthub.web.controllers;
 
 import com.example.projecthub.entities.Project;
-import com.example.projecthub.entities.ProjectMemberId;
 import com.example.projecthub.entities.ProjectStatus;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.services.ProjectMemberService;
