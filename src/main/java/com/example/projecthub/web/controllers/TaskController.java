@@ -91,16 +91,19 @@ public class TaskController {
     public String updateTask(@PathVariable Long id,
                              @RequestParam TaskStatus status,
                              @RequestParam Integer timeSpentMinutes,
-                             @RequestParam Integer progressPercent) {
-        Task task = taskService.updateTaskByUser(id, status, timeSpentMinutes, progressPercent);
+                             @RequestParam Integer progressPercent,
+                             Principal principal) {
+        User user = userService.findByEmail(principal.getName());
+        Task task = taskService.updateTaskByUser(user, id, status, timeSpentMinutes, progressPercent);
 
         return "redirect:/projects/" + task.getProject().getId() + "/tasks";
     }
 
     @GetMapping("/tasks/{id}/delete")
-    public String deleteTask(@PathVariable Long id) {
+    public String deleteTask(@PathVariable Long id, Principal principal) {
         Task task = taskService.getTaskById(id);
-        taskService.deleteTask(id);
+        User user = userService.findByEmail(principal.getName());
+        taskService.deleteTask(user, id);
         return "redirect:/projects/" + task.getProject().getId() + "/tasks";
     }
 

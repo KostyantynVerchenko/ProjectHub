@@ -171,7 +171,7 @@ CREATE TABLE attachments (
 -- TASK HISTORY
 CREATE TABLE task_history (
   id            BIGSERIAL PRIMARY KEY,
-  task_id       BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  task_id       BIGINT REFERENCES tasks(id) ON DELETE SET NULL,
   changed_by    BIGINT REFERENCES users(id),
   change_type   VARCHAR(50) NOT NULL,
   old_value     JSONB,
