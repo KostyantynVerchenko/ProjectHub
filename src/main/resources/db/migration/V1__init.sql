@@ -1,13 +1,7 @@
--- V1__init.sql
--- Инициализация расширений, типов, функций, таблиц, триггеров, индексов и минимальных данных
--- (Под Postgres >= 12)
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "citext";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
--- 0) Расширения
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";   -- gen_random_uuid()
-CREATE EXTENSION IF NOT EXISTS "citext";     -- case-insensitive text type
-CREATE EXTENSION IF NOT EXISTS "pg_trgm";    -- trigram (опционально для поиска)
-
--- 1) ENUM / TYPES
 CREATE TYPE task_status AS ENUM (
   'BACKLOG', 'TODO', 'IN_PROGRESS', 'REVIEW', 'DONE', 'CLOSED'
 );
@@ -18,7 +12,6 @@ CREATE TYPE project_status AS ENUM ('PLANNED','ACTIVE','ON_HOLD','COMPLETED','AR
 
 CREATE TYPE notification_type AS ENUM ('TASK_ASSIGNED','COMMENT','PROJECT_INVITE','SYSTEM');
 
--- 2) Вспомогательные функции для триггеров
 CREATE OR REPLACE FUNCTION trg_set_timestamp()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -27,7 +20,6 @@ BEGIN
 END;
 $$;
 
--- Функция для обновления tsvector для задач (полнотекстовый поиск)
 CREATE OR REPLACE FUNCTION tasks_tsvector_update() RETURNS trigger AS $$
 BEGIN
   NEW.search_text :=
@@ -37,9 +29,6 @@ BEGIN
 END
 $$ LANGUAGE plpgsql;
 
--- 3) Таблицы
-
--- ROLES
 CREATE TABLE roles (
   id           BIGSERIAL PRIMARY KEY,
   name         VARCHAR(50) NOT NULL UNIQUE,  -- e.g. ROLE_USER
@@ -47,7 +36,6 @@ CREATE TABLE roles (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- USERS
 CREATE TABLE users (
   id             BIGSERIAL PRIMARY KEY,
   uuid           UUID NOT NULL DEFAULT gen_random_uuid(),
@@ -66,14 +54,12 @@ CREATE TABLE users (
   deleted_at     TIMESTAMPTZ
 );
 
--- user_roles (many-to-many)
 CREATE TABLE user_roles (
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
   PRIMARY KEY (user_id, role_id)
 );
 
--- PROJECTS
 CREATE TABLE projects (
   id          BIGSERIAL PRIMARY KEY,
   uuid        UUID NOT NULL DEFAULT gen_random_uuid(),
@@ -92,7 +78,6 @@ CREATE TABLE projects (
   deleted_at  TIMESTAMPTZ
 );
 
--- project_members
 CREATE TABLE project_members (
   project_id BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -101,7 +86,6 @@ CREATE TABLE project_members (
   PRIMARY KEY (project_id, user_id)
 );
 
--- TAGS
 CREATE TABLE tags (
   id         BIGSERIAL PRIMARY KEY,
   name       VARCHAR(100) NOT NULL,
@@ -111,7 +95,6 @@ CREATE TABLE tags (
   UNIQUE (slug)
 );
 
--- TASKS
 CREATE TABLE tasks (
   id                 BIGSERIAL PRIMARY KEY,
   uuid               UUID NOT NULL DEFAULT gen_random_uuid(),
@@ -137,14 +120,12 @@ CREATE TABLE tasks (
 
 ALTER TABLE tasks ADD CONSTRAINT tasks_unique_key_per_project UNIQUE(project_id, key);
 
--- task_tags (many-to-many)
 CREATE TABLE task_tags (
   task_id BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
   tag_id  BIGINT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
   PRIMARY KEY (task_id, tag_id)
 );
 
--- COMMENTS
 CREATE TABLE comments (
   id         BIGSERIAL PRIMARY KEY,
   task_id    BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
@@ -155,7 +136,6 @@ CREATE TABLE comments (
   deleted_at TIMESTAMPTZ
 );
 
--- ATTACHMENTS
 CREATE TABLE attachments (
   id           BIGSERIAL PRIMARY KEY,
   task_id      BIGINT REFERENCES tasks(id) ON DELETE SET NULL,
@@ -168,7 +148,6 @@ CREATE TABLE attachments (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- TASK HISTORY
 CREATE TABLE task_history (
   id            BIGSERIAL PRIMARY KEY,
   task_id       BIGINT REFERENCES tasks(id) ON DELETE SET NULL,
@@ -180,7 +159,6 @@ CREATE TABLE task_history (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- AUDIT LOGS
 CREATE TABLE audit_logs (
   id          BIGSERIAL PRIMARY KEY,
   actor_id    BIGINT REFERENCES users(id),
@@ -191,7 +169,6 @@ CREATE TABLE audit_logs (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- NOTIFICATIONS
 CREATE TABLE notifications (
   id          BIGSERIAL PRIMARY KEY,
   user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -201,8 +178,6 @@ CREATE TABLE notifications (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- 4) Триггеры
--- Обновление updated_at
 CREATE TRIGGER trg_users_updated_at
 BEFORE UPDATE ON users
 FOR EACH ROW EXECUTE FUNCTION trg_set_timestamp();
@@ -215,12 +190,10 @@ CREATE TRIGGER trg_tasks_updated_at
 BEFORE UPDATE ON tasks
 FOR EACH ROW EXECUTE FUNCTION trg_set_timestamp();
 
--- Обновление search_text для tasks
 CREATE TRIGGER trg_tasks_searchtext
 BEFORE INSERT OR UPDATE ON tasks
 FOR EACH ROW EXECUTE FUNCTION tasks_tsvector_update();
 
--- 5) Индексы (рекомендуемые)
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_projects_lead ON projects(lead_id);
 CREATE INDEX idx_projects_status ON projects(status);
@@ -233,25 +206,18 @@ CREATE INDEX idx_tags_slug ON tags(slug);
 CREATE INDEX idx_comments_task ON comments(task_id);
 CREATE INDEX idx_attachments_task ON attachments(task_id);
 CREATE INDEX idx_tasks_search_gin ON tasks USING GIN (search_text);
--- trigram index example for title/description searching (опционально)
--- CREATE INDEX idx_tasks_title_trgm ON tasks USING GIN (title gin_trgm_ops);
 
--- 6) Seed данные (минимум: роли и пример проекта/задачи)
 INSERT INTO roles (name, description) VALUES
   ('ROLE_USER','Default user role'),
   ('ROLE_MANAGER','Project manager'),
   ('ROLE_ADMIN','Administrator')
 ON CONFLICT DO NOTHING;
 
--- NOTE: замените PASSWORD_HASH_PLACEHOLDER на настоящий bcrypt хеш пароля,
--- либо создайте пользователя через приложение.
 INSERT INTO users (email, password_hash, first_name, last_name, display_name, email_verified)
 VALUES
     ('admin@example.com', crypt('admin123', gen_salt('bf')), 'Admin', 'User', 'Admin', true)
     ON CONFLICT DO NOTHING;
 
--- Пример проекта и задачи (если нет пользователей, пропустить)
--- Если пользователь с id=1 существует, добавим проект и таск
 DO $$
 BEGIN
   IF (SELECT COUNT(*) FROM users) > 0 THEN
@@ -261,7 +227,6 @@ BEGIN
   END IF;
 END$$;
 
--- Добавим тестовую задачу если проект есть
 DO $$
 DECLARE proj_id bigint;
 BEGIN
