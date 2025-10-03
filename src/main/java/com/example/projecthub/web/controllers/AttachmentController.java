@@ -54,17 +54,20 @@ public class AttachmentController {
     }
 
     @GetMapping("/attachments/{id}/download")
-    public String downloadAttachment(@PathVariable Long id) {
+    public String downloadAttachment(@PathVariable Long id, Principal principal) {
         Attachment attachment = attachmentService.getAttachmentById(id);
-        String downloadUrl = attachmentService.downloadAttachmentWithPresignedUrl(attachment);
+        Task task = attachment.getTask();
+        User user = userService.findByEmail(principal.getName());
+        String downloadUrl = attachmentService.downloadAttachmentWithPresignedUrl(user, task, attachment);
         return "redirect:" + downloadUrl;
     }
 
     @PostMapping("/attachments/{id}/delete")
-    public String deleteAttachment(@PathVariable Long id) {
+    public String deleteAttachment(@PathVariable Long id, Principal principal) {
         Attachment attachment = attachmentService.getAttachmentById(id);
         Task task = attachment.getTask();
-        attachmentService.deleteAttachment(attachment);
+        User user = userService.findByEmail(principal.getName());
+        attachmentService.deleteAttachment(user, task, attachment);
         return "redirect:/tasks/" + task.getId() + "/attachments";
     }
 

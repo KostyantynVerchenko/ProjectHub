@@ -4,6 +4,9 @@ import com.example.projecthub.entities.Comment;
 import com.example.projecthub.entities.Task;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.CommentRepository;
+import com.example.projecthub.web.dto.CommentDTO;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -12,12 +15,17 @@ import java.util.List;
 
 @Service
 public class CommentService {
+    private final TaskHistoryService taskHistoryService;
     private CommentRepository commentRepository;
+    private ObjectMapper objectMapper;
 
-    public CommentService(CommentRepository commentRepository) {
+    public CommentService(CommentRepository commentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService) {
         this.commentRepository = commentRepository;
+        this.objectMapper = objectMapper;
+        this.taskHistoryService = taskHistoryService;
     }
 
+    @Transactional
     public Comment addComment(Task task, User author, String body) {
         Comment comment = new Comment();
 
@@ -25,7 +33,18 @@ public class CommentService {
         comment.setBody(body);
         comment.setTask(task);
 
-        return commentRepository.save(comment);
+        Comment savedComment = commentRepository.save(comment);
+
+        try {
+            CommentDTO dto = new CommentDTO(savedComment);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, author, "CREATE_COMMENT", null, json, "Comment created by user: " + author.getFirstName() + " " + author.getLastName());
+
+            return savedComment;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize comment", e);
+        }
     }
 
     public List<Comment> getComments(Task task) {
@@ -33,16 +52,40 @@ public class CommentService {
     }
 
     @Transactional
-    public Comment updateComment(Comment comment, String body) {
-        comment.setBody(body);
-        comment.setEditedAt(LocalDateTime.now());
-        return commentRepository.save(comment);
+    public Comment updateComment(Task task, User user, Comment comment, String body) {
+        try {
+            CommentDTO oldDto = new CommentDTO(comment);
+            String oldJson = objectMapper.writeValueAsString(oldDto);
+
+            comment.setBody(body);
+            comment.setEditedAt(LocalDateTime.now());
+
+            Comment savedComment = commentRepository.save(comment);
+
+            CommentDTO dto = new CommentDTO(savedComment);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "UPDATE_COMMENT", oldJson, json, "Comment updated by user: " + user.getFirstName() + " " + user.getLastName());
+
+            return savedComment;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize comment", e);
+        }
     }
 
     @Transactional
-    public void deleteComment(Comment comment) {
-        comment.setDeletedAt(LocalDateTime.now());
-        commentRepository.save(comment);
+    public void deleteComment(Task task, User user, Comment comment) {
+        try {
+            CommentDTO dto = new CommentDTO(comment);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "DELETE_COMMENT", json, null, "Comment deleted by user: " + user.getFirstName() + " " + user.getLastName());
+
+            comment.setDeletedAt(LocalDateTime.now());
+            commentRepository.save(comment);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize comment", e);
+        }
     }
 
     public Comment getCommentById(Long id) {

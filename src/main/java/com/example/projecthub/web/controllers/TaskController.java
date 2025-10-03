@@ -119,21 +119,26 @@ public class TaskController {
     @GetMapping("/comments/{id}/edit")
     public String editComment(@PathVariable Long id, Model model) {
         Comment comment = commentService.getCommentById(id);
+
         model.addAttribute("comment", comment);
         return "tasks/comment-edit";
     }
 
     @PostMapping("/comments/{id}/edit")
-    public String editComment(@PathVariable Long id, @RequestParam String body) {
+    public String editComment(@PathVariable Long id, @RequestParam String body, Principal principal) {
         Comment comment = commentService.getCommentById(id);
-        commentService.updateComment(comment, body);
+        Task task = comment.getTask();
+        User user = userService.findByEmail(principal.getName());
+        commentService.updateComment(task, user, comment, body);
         return "redirect:/tasks/" + comment.getTask().getId();
     }
 
     @PostMapping("/comments/{id}/delete")
-    public String deleteComment(@PathVariable Long id) {
+    public String deleteComment(@PathVariable Long id, Principal principal) {
         Comment comment = commentService.getCommentById(id);
-        commentService.deleteComment(comment);
+        Task task = comment.getTask();
+        User user = userService.findByEmail(principal.getName());
+        commentService.deleteComment(task, user, comment);
 
         return "redirect:/tasks/" + comment.getTask().getId();
     }
@@ -163,29 +168,30 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{taskId}/tags/{tagId}/edit")
-    public String editTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex) {
+    public String editTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex, Principal principal) {
         Task task = taskService.getTaskById(taskId);
         Tag tag = tagService.getTagById(tagId);
+        User user = userService.findByEmail(principal.getName());
 
-
-        tagService.updateTag(tag, name, slug, colorHex);
+        tagService.updateTag(user, task, tag, name, slug, colorHex);
 
         return "redirect:/tasks/" + taskId + "/tags";
     }
 
     @PostMapping("/tasks/{taskId}/tags/{tagId}/delete")
-    public String deleteTaskTag(@PathVariable Long taskId, @PathVariable Long tagId) {
+    public String deleteTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, Principal principal) {
         Task task = taskService.getTaskById(taskId);
-        Tag tag = tagService.getTagById(tagId);
+        User user = userService.findByEmail(principal.getName());
 
-        tagService.deleteTagById(tagId);
+        tagService.deleteTagById(user, task, tagId);
         return "redirect:/tasks/" + taskId + "/tags";
     }
 
     @PostMapping("/tasks/{id}/tags/add")
-    public String addTagToTask(@PathVariable Long id, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex) {
+    public String addTagToTask(@PathVariable Long id, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex, Principal principal) {
         Task task = taskService.getTaskById(id);
-        tagService.createTag(task, name, slug, colorHex);
+        User user = userService.findByEmail(principal.getName());
+        tagService.createTag(user, task, name, slug, colorHex);
 
         return "redirect:/tasks/" + id + "/tags";
     }

@@ -2,40 +2,90 @@ package com.example.projecthub.services;
 
 import com.example.projecthub.entities.Tag;
 import com.example.projecthub.entities.Task;
+import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.TagRepository;
+import com.example.projecthub.web.dto.TagDTO;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 @Service
 public class TagService {
 
     private TagRepository tagRepository;
+    private ObjectMapper objectMapper;
+    private TaskHistoryService taskHistoryService;
 
-    public TagService(TagRepository tagRepository) {
+    public TagService(TagRepository tagRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService) {
         this.tagRepository = tagRepository;
+        this.objectMapper = objectMapper;
+        this.taskHistoryService = taskHistoryService;
     }
 
     public Tag getTagById(Long id) {
         return tagRepository.findById(id).get();
     }
 
-    public Tag updateTag(Tag tag, String name, String slug, String colorHex) {
-        tag.setName(name);
-        tag.setSlug(slug);
-        tag.setColorHex(colorHex);
+    @Transactional
+    public Tag updateTag(User user, Task task, Tag tag, String name, String slug, String colorHex) {
 
-        return tagRepository.save(tag);
+        try {
+            TagDTO oldDto = new TagDTO(tag);
+            String oldJson = objectMapper.writeValueAsString(oldDto);
+
+            tag.setName(name);
+            tag.setSlug(slug);
+            tag.setColorHex(colorHex);
+
+            Tag savedTag = tagRepository.save(tag);
+
+            TagDTO dto = new TagDTO(savedTag);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "UPDATE_TAG", oldJson, json, "Tag updated by user: " + user.getFirstName() + " " + user.getLastName());
+
+            return savedTag;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize dto", e);
+        }
     }
 
-    public void deleteTagById(Long id) {
-        tagRepository.deleteById(id);
+    @Transactional
+    public void deleteTagById(User user, Task task, Long id) {
+        Tag tag = tagRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Tag not found with id: " + id));
+        try {
+            TagDTO dto = new TagDTO(tag);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "DELETE_TAG", json, null, "Tag deleted by user: " + user.getFirstName() + " " + user.getLastName());
+
+            tagRepository.deleteById(id);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize dto", e);
+        }
     }
 
-    public Tag createTag(Task task, String name, String slug, String colorHex) {
+    @Transactional
+    public Tag createTag(User user, Task task, String name, String slug, String colorHex) {
         Tag tag = new Tag();
         tag.setName(name);
         tag.setSlug(slug);
         tag.setColorHex(colorHex);
         tag.addTask(task);
-        return tagRepository.save(tag);
+
+        Tag savedTag = tagRepository.save(tag);
+
+        try {
+            TagDTO dto = new TagDTO(savedTag);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "CREATE_TAG", null, json, "Tag created by user: " + user.getFirstName() + " " + user.getLastName());
+
+            return savedTag;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize dto", e);
+        }
     }
 }

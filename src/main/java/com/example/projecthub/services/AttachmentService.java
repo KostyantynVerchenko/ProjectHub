@@ -4,6 +4,9 @@ import com.example.projecthub.entities.Attachment;
 import com.example.projecthub.entities.Task;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.AttachmentRepository;
+import com.example.projecthub.web.dto.AttachmentDTO;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -14,10 +17,14 @@ import java.util.List;
 public class AttachmentService {
     private S3Service s3Service;
     private AttachmentRepository attachmentRepository;
+    private ObjectMapper objectMapper;
+    private TaskHistoryService taskHistoryService;
 
-    public AttachmentService(S3Service s3Service, AttachmentRepository attachmentRepository) {
+    public AttachmentService(S3Service s3Service, AttachmentRepository attachmentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService) {
         this.s3Service = s3Service;
         this.attachmentRepository = attachmentRepository;
+        this.objectMapper = objectMapper;
+        this.taskHistoryService = taskHistoryService;
     }
 
     public List<Attachment> getAllAttachmentsByTask(Task task) {
@@ -43,7 +50,18 @@ public class AttachmentService {
         attachment.setContentType(contentType);
         attachment.setStoragePath(key);
 
-        return attachmentRepository.save(attachment);
+        Attachment savedAttachment = attachmentRepository.save(attachment);
+
+        try {
+            AttachmentDTO dto = new AttachmentDTO(savedAttachment);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "UPLOAD_ATTACHMENT", null, json, "Attachment uploaded by user: " + user.getFirstName() + " " + user.getLastName());
+
+            return savedAttachment;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to convert file to json", e);
+        }
     }
 
     public Attachment getAttachmentById(Long attachmentId) {
@@ -58,21 +76,41 @@ public class AttachmentService {
         return attachment;
     }
 
-    public String downloadAttachmentWithPresignedUrl(Attachment attachment) {
+    public String downloadAttachmentWithPresignedUrl(User user, Task task, Attachment attachment) {
         String key = attachment.getStoragePath();
         String filename = attachment.getFilename();
         if (!s3Service.exists(key)) {
             throw new IllegalArgumentException("File does not exist");
         }
-        return s3Service.generatePresignedDownloadUrl(key, filename, 5);
+
+        try {
+            AttachmentDTO dto = new AttachmentDTO(attachment);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "ATTACHMENT_DOWNLOAD", null, json, "Attachment downloaded with presigned URL by user: " + user.getFirstName() + " " + user.getLastName());
+
+            return s3Service.generatePresignedDownloadUrl(key, filename, 5);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to convert file to json", e);
+        }
     }
 
-    public void deleteAttachment(Attachment attachment) {
+    public void deleteAttachment(User user, Task task, Attachment attachment) {
         String key = attachment.getStoragePath();
-        if (s3Service.exists(key)) {
-            s3Service.deleteFile(key);
+
+        try {
+            AttachmentDTO dto = new AttachmentDTO(attachment);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "DELETE_ATTACHMENT", json, null, "Attachment deleted from db and S3 by user: " + user.getFirstName() + " " + user.getLastName());
+
+            if (s3Service.exists(key)) {
+                s3Service.deleteFile(key);
+            }
+            attachmentRepository.delete(attachment);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to convert file to json", e);
         }
-        attachmentRepository.delete(attachment);
     }
 
 }

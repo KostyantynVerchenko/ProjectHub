@@ -48,7 +48,7 @@ public class TaskService {
             TaskDTO dto = new TaskDTO(savedTask);
             String json = objectMapper.writeValueAsString(dto);
 
-            taskHistoryService.saveTask(task, reporter, "CREATE", null, json, "Task created");
+            taskHistoryService.saveTask(task, reporter, "CREATE_TASK", null, json, "Task created");
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize task", e);
         }
@@ -124,7 +124,7 @@ public class TaskService {
 
             entityManager.detach(task);
 
-            taskHistoryService.saveTask(task, user, "DELETE", json, null, "Task deleted");
+            taskHistoryService.saveTask(task, user, "DELETE_TASK", json, null, "Task deleted");
 
             taskRepository.delete(task);
         } catch (JsonProcessingException e) {
