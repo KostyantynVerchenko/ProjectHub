@@ -7,18 +7,18 @@ import com.example.projecthub.services.AttachmentService;
 import com.example.projecthub.services.S3Service;
 import com.example.projecthub.services.TaskService;
 import com.example.projecthub.services.UserService;
+import jakarta.validation.constraints.Positive;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.security.Principal;
 import java.util.List;
 
+@Validated
 @Controller
 public class AttachmentController {
     private final TaskService taskService;
@@ -34,7 +34,7 @@ public class AttachmentController {
     }
 
     @GetMapping("/tasks/{id}/attachments")
-    public String attachments(@PathVariable Long id, Model model) {
+    public String attachments(@PathVariable @Positive Long id, Model model) {
         Task task = taskService.getTaskById(id);
         model.addAttribute("task", task);
         List<Attachment> attachments = attachmentService.getAllAttachmentsByTask(task);
@@ -44,7 +44,7 @@ public class AttachmentController {
     }
 
     @PostMapping("/tasks/{id}/attachments/upload")
-    public String uploadAttachment(@PathVariable Long id, @RequestParam MultipartFile file, Principal principal) throws IOException {
+    public String uploadAttachment(@PathVariable @Positive Long id, @RequestPart("file") MultipartFile file, Principal principal) throws IOException {
         Task task = taskService.getTaskById(id);
         User user = userService.findByEmail(principal.getName());
 
@@ -54,7 +54,7 @@ public class AttachmentController {
     }
 
     @GetMapping("/attachments/{id}/download")
-    public String downloadAttachment(@PathVariable Long id, Principal principal) {
+    public String downloadAttachment(@PathVariable @Positive Long id, Principal principal) {
         Attachment attachment = attachmentService.getAttachmentById(id);
         Task task = attachment.getTask();
         User user = userService.findByEmail(principal.getName());
@@ -63,7 +63,7 @@ public class AttachmentController {
     }
 
     @PostMapping("/attachments/{id}/delete")
-    public String deleteAttachment(@PathVariable Long id, Principal principal) {
+    public String deleteAttachment(@PathVariable @Positive Long id, Principal principal) {
         Attachment attachment = attachmentService.getAttachmentById(id);
         Task task = attachment.getTask();
         User user = userService.findByEmail(principal.getName());

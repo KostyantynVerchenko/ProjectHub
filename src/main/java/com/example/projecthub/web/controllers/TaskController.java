@@ -2,8 +2,12 @@ package com.example.projecthub.web.controllers;
 
 import com.example.projecthub.entities.*;
 import com.example.projecthub.services.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +18,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
+@Validated
 @Controller
 public class TaskController {
 
@@ -32,7 +37,7 @@ public class TaskController {
     }
 
     @GetMapping("/projects/{id}/tasks")
-    public String tasks(@PathVariable Long id, Model model) {
+    public String tasks(@PathVariable @Positive Long id, Model model) {
         List<Task> tasks = taskService.getAllTasksByProject(id);
         Project project = projectService.getProjectById(id);
 
@@ -43,7 +48,7 @@ public class TaskController {
     }
 
     @GetMapping("/projects/{id}/tasks/new")
-    public String createTask(@PathVariable Long id, Model model) {
+    public String createTask(@PathVariable @Positive Long id, Model model) {
         Project project = projectService.getProjectById(id);
         model.addAttribute("project", project);
         model.addAttribute("task", new Task());
@@ -51,7 +56,7 @@ public class TaskController {
     }
 
     @PostMapping("/projects/{id}/tasks")
-    public String saveTask(@PathVariable Long id,
+    public String saveTask(@PathVariable @Positive Long id,
                            @RequestParam String title,
                            @RequestParam String description,
                            @RequestParam Integer estimateMinutes,
@@ -67,7 +72,7 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{id}")
-    public String showTask(@PathVariable Long id, Model model, Principal principal) {
+    public String showTask(@PathVariable @Positive Long id, Model model, Principal principal) {
         Task task = taskService.getTaskById(id);
         List<Comment> comments = commentService.getComments(task);
         model.addAttribute("task", task);
@@ -79,7 +84,7 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{id}/edit")
-    public String editTaskUser(@PathVariable Long id, Model model) {
+    public String editTaskUser(@PathVariable @Positive Long id, Model model) {
         Task task = taskService.getTaskById(id);
         model.addAttribute("task", task);
         model.addAttribute("project", task.getProject());
@@ -88,10 +93,10 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{id}/update-user")
-    public String updateTask(@PathVariable Long id,
+    public String updateTask(@PathVariable @Positive Long id,
                              @RequestParam TaskStatus status,
                              @RequestParam Integer timeSpentMinutes,
-                             @RequestParam Integer progressPercent,
+                             @RequestParam @Min(0) @Max(100) Integer progressPercent,
                              Principal principal) {
         User user = userService.findByEmail(principal.getName());
         Task task = taskService.updateTaskByUser(user, id, status, timeSpentMinutes, progressPercent);
@@ -100,7 +105,7 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{id}/delete")
-    public String deleteTask(@PathVariable Long id, Principal principal) {
+    public String deleteTask(@PathVariable @Positive Long id, Principal principal) {
         Task task = taskService.getTaskById(id);
         User user = userService.findByEmail(principal.getName());
         taskService.deleteTask(user, id);
@@ -108,7 +113,7 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{id}/comments")
-    public String addComment(@PathVariable Long id, @RequestParam String body, Principal principal) {
+    public String addComment(@PathVariable @Positive Long id, @RequestParam String body, Principal principal) {
         Task task = taskService.getTaskById(id);
         User user = userService.findByEmail(principal.getName());
         commentService.addComment(task, user, body);
@@ -117,7 +122,7 @@ public class TaskController {
     }
 
     @GetMapping("/comments/{id}/edit")
-    public String editComment(@PathVariable Long id, Model model) {
+    public String editComment(@PathVariable @Positive Long id, Model model) {
         Comment comment = commentService.getCommentById(id);
 
         model.addAttribute("comment", comment);
@@ -125,7 +130,7 @@ public class TaskController {
     }
 
     @PostMapping("/comments/{id}/edit")
-    public String editComment(@PathVariable Long id, @RequestParam String body, Principal principal) {
+    public String editComment(@PathVariable @Positive Long id, @RequestParam String body, Principal principal) {
         Comment comment = commentService.getCommentById(id);
         Task task = comment.getTask();
         User user = userService.findByEmail(principal.getName());
@@ -134,7 +139,7 @@ public class TaskController {
     }
 
     @PostMapping("/comments/{id}/delete")
-    public String deleteComment(@PathVariable Long id, Principal principal) {
+    public String deleteComment(@PathVariable @Positive Long id, Principal principal) {
         Comment comment = commentService.getCommentById(id);
         Task task = comment.getTask();
         User user = userService.findByEmail(principal.getName());
@@ -144,7 +149,7 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{id}/tags")
-    public String taskTags(@PathVariable Long id, Model model) {
+    public String taskTags(@PathVariable @Positive Long id, Model model) {
         Task task = taskService.getTaskById(id);
         Set<Tag> tags = task.getTags();
         model.addAttribute("task", task);
@@ -154,7 +159,7 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{taskId}/tags/{tagId}/edit")
-    public String editTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, Model model) {
+    public String editTaskTag(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, Model model) {
         Task task = taskService.getTaskById(taskId);
         Tag tag = tagService.getTagById(tagId);
 
@@ -168,7 +173,7 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{taskId}/tags/{tagId}/edit")
-    public String editTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex, Principal principal) {
+    public String editTaskTag(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex, Principal principal) {
         Task task = taskService.getTaskById(taskId);
         Tag tag = tagService.getTagById(tagId);
         User user = userService.findByEmail(principal.getName());
@@ -179,7 +184,7 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{taskId}/tags/{tagId}/delete")
-    public String deleteTaskTag(@PathVariable Long taskId, @PathVariable Long tagId, Principal principal) {
+    public String deleteTaskTag(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, Principal principal) {
         Task task = taskService.getTaskById(taskId);
         User user = userService.findByEmail(principal.getName());
 
@@ -188,7 +193,7 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{id}/tags/add")
-    public String addTagToTask(@PathVariable Long id, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex, Principal principal) {
+    public String addTagToTask(@PathVariable @Positive Long id, @RequestParam String name, @RequestParam String slug, @RequestParam String colorHex, Principal principal) {
         Task task = taskService.getTaskById(id);
         User user = userService.findByEmail(principal.getName());
         tagService.createTag(user, task, name, slug, colorHex);

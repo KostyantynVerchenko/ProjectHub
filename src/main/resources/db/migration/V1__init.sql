@@ -159,16 +159,6 @@ CREATE TABLE task_history (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE audit_logs (
-  id          BIGSERIAL PRIMARY KEY,
-  actor_id    BIGINT REFERENCES users(id),
-  action      VARCHAR(100) NOT NULL,
-  object_type VARCHAR(50),
-  object_id   UUID,
-  payload     JSONB,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE TABLE notifications (
   id          BIGSERIAL PRIMARY KEY,
   user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

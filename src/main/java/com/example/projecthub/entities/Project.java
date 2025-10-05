@@ -36,7 +36,7 @@ public class Project {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "status", nullable = true)
+    @Column(name = "status", nullable = false)
     private ProjectStatus status;
 
     @Column(name = "visibility", nullable = false)

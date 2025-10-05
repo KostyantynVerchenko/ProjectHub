@@ -28,7 +28,7 @@ public class S3Service {
         this.bucketName = bucketName;
     }
 
-    public String buildObejctKey(Long taskId, String fileName) {
+    public String buildObjectKey(Long taskId, String fileName) {
         String date = LocalDate.now().toString();
         String uuid = UUID.randomUUID().toString();
         String cleanFileName = fileName.replaceAll(" ", "_");
@@ -38,7 +38,7 @@ public class S3Service {
 
     public String uploadFile(Long taskId, MultipartFile file) throws IOException {
         String fileName = file.getOriginalFilename();
-        String key = buildObejctKey(taskId, fileName);
+        String key = buildObjectKey(taskId, fileName);
 
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(bucketName)

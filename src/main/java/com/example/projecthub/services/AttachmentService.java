@@ -7,6 +7,7 @@ import com.example.projecthub.repositories.AttachmentRepository;
 import com.example.projecthub.web.dto.AttachmentDTO;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,6 +32,7 @@ public class AttachmentService {
         return attachmentRepository.findAllByTask(task);
     }
 
+    @Transactional
     public Attachment uploadAttachment(User user, Task task, MultipartFile file) throws IOException {
         if (file.isEmpty()) {
             throw new IllegalArgumentException("File is empty");
@@ -95,6 +97,7 @@ public class AttachmentService {
         }
     }
 
+    @Transactional
     public void deleteAttachment(User user, Task task, Attachment attachment) {
         String key = attachment.getStoragePath();
 

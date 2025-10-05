@@ -10,17 +10,21 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
+
 @Service
 public class TagService {
 
+    private final NotificationService notificationService;
     private TagRepository tagRepository;
     private ObjectMapper objectMapper;
     private TaskHistoryService taskHistoryService;
 
-    public TagService(TagRepository tagRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService) {
+    public TagService(TagRepository tagRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, NotificationService notificationService) {
         this.tagRepository = tagRepository;
         this.objectMapper = objectMapper;
         this.taskHistoryService = taskHistoryService;
+        this.notificationService = notificationService;
     }
 
     public Tag getTagById(Long id) {
@@ -28,7 +32,7 @@ public class TagService {
     }
 
     @Transactional
-    public Tag updateTag(User user, Task task, Tag tag, String name, String slug, String colorHex) {
+    public void updateTag(User user, Task task, Tag tag, String name, String slug, String colorHex) {
 
         try {
             TagDTO oldDto = new TagDTO(tag);
@@ -45,7 +49,16 @@ public class TagService {
 
             taskHistoryService.saveTask(task, user, "UPDATE_TAG", oldJson, json, "Tag updated by user: " + user.getFirstName() + " " + user.getLastName());
 
-            return savedTag;
+            if (task.getAssignee() != null) {
+                notificationService.sendSystemNotification(task.getAssignee(), Map.of(
+                        "event", "TAG_UPDATED",
+                        "taskId", task.getId(),
+                        "taskKey", task.getKey(),
+                        "tagId", savedTag.getId(),
+                        "name", savedTag.getName()
+                ));
+            }
+
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize dto", e);
         }
@@ -62,13 +75,23 @@ public class TagService {
             taskHistoryService.saveTask(task, user, "DELETE_TAG", json, null, "Tag deleted by user: " + user.getFirstName() + " " + user.getLastName());
 
             tagRepository.deleteById(id);
+
+            if (task.getAssignee() != null) {
+                notificationService.sendSystemNotification(task.getAssignee(), Map.of(
+                        "event", "TAG_DELETED",
+                        "taskId", task.getId(),
+                        "taskKey", task.getKey(),
+                        "tagId", id,
+                        "name", dto.getName()
+                ));
+            }
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize dto", e);
         }
     }
 
     @Transactional
-    public Tag createTag(User user, Task task, String name, String slug, String colorHex) {
+    public void createTag(User user, Task task, String name, String slug, String colorHex) {
         Tag tag = new Tag();
         tag.setName(name);
         tag.setSlug(slug);
@@ -83,7 +106,15 @@ public class TagService {
 
             taskHistoryService.saveTask(task, user, "CREATE_TAG", null, json, "Tag created by user: " + user.getFirstName() + " " + user.getLastName());
 
-            return savedTag;
+            if (task.getAssignee() != null) {
+                notificationService.sendSystemNotification(task.getAssignee(), Map.of(
+                        "event", "TAG_CREATED",
+                        "taskId", task.getId(),
+                        "taskKey", task.getKey(),
+                        "tagId", savedTag.getId(),
+                        "name", savedTag.getName()
+                ));
+            }
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize dto", e);
         }

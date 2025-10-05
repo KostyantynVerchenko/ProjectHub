@@ -5,17 +5,27 @@ import com.example.projecthub.entities.ProjectMember;
 import com.example.projecthub.entities.ProjectMemberId;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.ProjectMemberRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+
+import java.util.Map;
 
 @Service
 public class ProjectMemberService {
+    private final NotificationService notificationService;
     private ProjectMemberRepository projectMemberRepository;
 
-    public ProjectMemberService(ProjectMemberRepository projectMemberRepository) {
+    public ProjectMemberService(ProjectMemberRepository projectMemberRepository, NotificationService notificationService) {
         this.projectMemberRepository = projectMemberRepository;
+        this.notificationService = notificationService;
     }
 
+    @Transactional
     public void addMember(Project project, User user, String role) {
+
+        if (projectMemberRepository.existsByProjectIdAndUserId(project.getId(), user.getId())) {
+            throw new IllegalArgumentException("Already exists");
+        }
 
         ProjectMemberId projectMemberId = new ProjectMemberId(project.getId(), user.getId());
 
@@ -26,8 +36,20 @@ public class ProjectMemberService {
         member.setRole(role);
 
         projectMemberRepository.save(member);
+        notificationService.sendProjectInviteNotification(
+                user,
+                Map.of(
+                        "event", "PROJECT_INVITE",
+                        "projectId", project.getId(),
+                        "projectKey", project.getProjectKey(),
+                        "projectName", project.getName(),
+                        "role", role
+                )
+        );
+
     }
 
+    @Transactional
     public void removeMember(Project project, User user) {
         ProjectMemberId projectMemberId = new ProjectMemberId(project.getId(), user.getId());
 

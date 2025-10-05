@@ -12,17 +12,20 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CommentService {
     private final TaskHistoryService taskHistoryService;
+    private final NotificationService notificationService;
     private CommentRepository commentRepository;
     private ObjectMapper objectMapper;
 
-    public CommentService(CommentRepository commentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService) {
+    public CommentService(CommentRepository commentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, NotificationService notificationService) {
         this.commentRepository = commentRepository;
         this.objectMapper = objectMapper;
         this.taskHistoryService = taskHistoryService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -34,6 +37,21 @@ public class CommentService {
         comment.setTask(task);
 
         Comment savedComment = commentRepository.save(comment);
+
+        notificationService.sendCommentNotification(
+                author,
+                Map.of(
+                        "event", "COMMENT",
+                        "taskId", task.getId(),
+                        "taskKey", task.getKey(),
+                        "projectId", task.getProject().getId(),
+                        "projectKey", task.getProject().getProjectKey(),
+                        "commentId", savedComment.getId(),
+                        "authorId", author.getId(),
+                        "authorDisplayName", author.getDisplayName(),
+                        "body", savedComment.getBody()
+                )
+        );
 
         try {
             CommentDTO dto = new CommentDTO(savedComment);

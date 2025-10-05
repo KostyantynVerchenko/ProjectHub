@@ -6,27 +6,33 @@ import com.example.projecthub.web.dto.TaskDTO;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class TaskService {
 
+    private final NotificationService notificationService;
     private TaskRepository taskRepository;
     private TaskHistoryService taskHistoryService;
     private ObjectMapper objectMapper;
     private EntityManager entityManager;
 
-    public TaskService(TaskRepository taskRepository, TaskHistoryService taskHistoryService, ObjectMapper objectMapper, EntityManager entityManager) {
+    public TaskService(TaskRepository taskRepository, TaskHistoryService taskHistoryService, ObjectMapper objectMapper, EntityManager entityManager, NotificationService notificationService) {
         this.taskRepository = taskRepository;
         this.taskHistoryService = taskHistoryService;
         this.objectMapper = objectMapper;
         this.entityManager = entityManager;
+        this.notificationService = notificationService;
     }
 
-    public Task createTask(Project project, String title, String description, Integer estimateMinutes, LocalDate deadline, User assignee, User reporter) {
+    @Transactional
+    public void createTask(Project project, String title, String description, Integer estimateMinutes, LocalDate deadline, User assignee, User reporter) {
         Task task = new Task();
 
         task.setProject(project);
@@ -44,6 +50,16 @@ public class TaskService {
 
         Task savedTask = taskRepository.save(task);
 
+        notificationService.sendTaskAssigned(assignee, Map.of(
+                "event", "TASK_ASSIGNED",
+                "taskId", savedTask.getId(),
+                "taskKey", savedTask.getKey(),
+                "projectId", project.getId(),
+                "projectKey", project.getProjectKey(),
+                "title", savedTask.getTitle(),
+                "by", reporter.getId()
+        ));
+
         try {
             TaskDTO dto = new TaskDTO(savedTask);
             String json = objectMapper.writeValueAsString(dto);
@@ -53,7 +69,6 @@ public class TaskService {
             throw new RuntimeException("Failed to serialize task", e);
         }
 
-        return savedTask;
     }
 
     private String generateTaskKey(Project project) {
@@ -61,7 +76,7 @@ public class TaskService {
         return project.getProjectKey() + "-" + (count + 1);
     }
 
-
+    @Transactional
     public Task updateTaskByUser(User user, Long id, TaskStatus status, Integer timeSpentMinutes, Integer progressPercent) {
         Task task = taskRepository.findById(id)
                         .orElseThrow(() -> new IllegalArgumentException("Task not found"));
@@ -87,9 +102,14 @@ public class TaskService {
 
     }
 
+    @Transactional
     public Task updateByManager(User user, Long id, String title, String description, Integer estimateMinutes, LocalDate deadline, TaskPriority priority, User assignee) {
         Task task = taskRepository.findById(id)
                         .orElseThrow(() -> new IllegalArgumentException("Task not found"));
+
+        Long oldAssigneeId = task.getAssignee() != null ? task.getAssignee().getId() : null;
+
+        Project project = task.getProject();
 
         try {
             TaskDTO oldDto = new TaskDTO(task);
@@ -104,10 +124,26 @@ public class TaskService {
 
             Task savedTask = taskRepository.save(task);
 
+            Long newAssigneeId = savedTask.getAssignee() != null ? savedTask.getAssignee().getId() : null;
+
+            boolean assigneeChanged = !Objects.equals(oldAssigneeId, newAssigneeId);
+
+            if (assigneeChanged && newAssigneeId != null) {
+                notificationService.sendTaskAssigned(assignee, Map.of(
+                        "event", "TASK_ASSIGNED",
+                        "taskId", savedTask.getId(),
+                        "taskKey", savedTask.getKey(),
+                        "projectId", project.getId(),
+                        "projectKey", project.getProjectKey(),
+                        "title", savedTask.getTitle(),
+                        "by", user.getId()
+                ));
+            }
+
             TaskDTO dto = new TaskDTO(savedTask);
             String json = objectMapper.writeValueAsString(dto);
 
-            taskHistoryService.saveTask(task, user, "UPDATE_BY_MANAGER", oldJson, json, "Task updated by manage");
+            taskHistoryService.saveTask(task, user, "UPDATE_BY_MANAGER", oldJson, json, "Task updated by manager");
 
             return savedTask;
         } catch (JsonProcessingException e) {
@@ -115,12 +151,22 @@ public class TaskService {
         }
     }
 
+    @Transactional
     public void deleteTask(User user, Long id) {
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Task not found"));
         try {
             TaskDTO dto = new TaskDTO(task);
             String json = objectMapper.writeValueAsString(dto);
+
+            if (task.getAssignee() != null) {
+                notificationService.sendSystemNotification(task.getAssignee(), Map.of(
+                        "event", "TASK_DELETED",
+                        "taskId", task.getId(),
+                        "taskKey", task.getKey(),
+                        "by", user.getId()
+                ));
+            }
 
             entityManager.detach(task);
 

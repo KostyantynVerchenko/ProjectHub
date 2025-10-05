@@ -11,6 +11,6 @@ import java.util.List;
 @Repository
 public interface ProjectMemberRepository extends JpaRepository<ProjectMember, ProjectMemberId> {
     List<ProjectMember> findByProject(Project project);
-
+    boolean existsByProjectIdAndUserId(Long projectId, Long userId);
     void deleteProjectMemberByProjectMemberId(ProjectMemberId projectMemberId);
 }

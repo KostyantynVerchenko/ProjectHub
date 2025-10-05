@@ -2,28 +2,30 @@ package com.example.projecthub.web.controllers;
 
 import com.example.projecthub.entities.User;
 import com.example.projecthub.entities.Role;
-import com.example.projecthub.repositories.RoleRepository;
+import com.example.projecthub.services.RoleService;
 import com.example.projecthub.services.UserService;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
+@Validated
 @Controller
 public class UserController {
 
-    private final RoleRepository roleRepository;
+    private RoleService roleService;
     private UserService userService;
 
-    public UserController(UserService userService, RoleRepository roleRepository) {
+    public UserController(UserService userService, RoleService roleService) {
         this.userService = userService;
-        this.roleRepository = roleRepository;
+        this.roleService = roleService;
     }
 
     private void fillProfileModel(Model model, Principal principal) {
@@ -59,7 +61,7 @@ public class UserController {
     }
 
     @PostMapping("/profile/edit")
-    public String editProfile(@RequestParam String displayName,
+    public String editProfile(@RequestParam @NotBlank String displayName,
                               @RequestParam String firstName,
                               @RequestParam String lastName,
                               @RequestParam String bio,
@@ -83,9 +85,7 @@ public class UserController {
 
         User user = userService.findById(id);
 
-        Set<Role> roleEntities = roles.stream()
-                .map(roleRepository::findByName)
-                .collect(Collectors.toSet());
+        Set<Role> roleEntities = roleService.findByNames(roles);
 
         userService.updateRoleForUser(user, roleEntities);
 
