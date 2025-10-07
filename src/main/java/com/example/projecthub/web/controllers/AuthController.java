@@ -1,43 +1,46 @@
 package com.example.projecthub.web.controllers;
 
+import com.example.projecthub.config.JwtService;
 import com.example.projecthub.services.UserService;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import com.example.projecthub.web.dto.AuthResponse;
+import com.example.projecthub.web.dto.LoginRequest;
+import com.example.projecthub.web.dto.RegisterRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
 
-@Controller
+@RestController
+@RequestMapping("/api/auth")
 public class AuthController {
 
     private final UserService userService;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
 
-    public AuthController(UserService userService) {
+    public AuthController(UserService userService, JwtService jwtService, AuthenticationManager authenticationManager) {
         this.userService = userService;
-    }
-
-    @GetMapping("/register")
-    public String register(@RequestParam(required = false, value = "error") String error, Model model) {
-        model.addAttribute("error", error);
-        return "register";
+        this.jwtService = jwtService;
+        this.authenticationManager = authenticationManager;
     }
 
     @PostMapping("/register")
-    public String register(@RequestParam String email,
-                           @RequestParam String password,
-                           @RequestParam(required = false) String firstName,
-                           @RequestParam(required = false) String lastName,
-                           @RequestParam(required = false) String displayName) {
+    public ResponseEntity<?> register(@RequestBody RegisterRequest registerRequest) {
         try {
-            userService.registerUser(email, password, firstName, lastName, displayName);
-            return "redirect:/login&registered";
+            userService.registerUser(registerRequest.getEmail(), registerRequest.getPassword(), registerRequest.firstName, registerRequest.lastName, registerRequest.getDisplayName());
+
+            return ResponseEntity.ok().build();
         } catch (Exception e) {
-            return "redirect:/register?error=" + e.getMessage();
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
-    @GetMapping("/login")
-    public String login() {
-        return "login";
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+        var authToken = new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword());
+        authenticationManager.authenticate(authToken);
+
+        String token = jwtService.generateToken(loginRequest.getEmail());
+        return ResponseEntity.ok(new AuthResponse(token));
     }
 }
