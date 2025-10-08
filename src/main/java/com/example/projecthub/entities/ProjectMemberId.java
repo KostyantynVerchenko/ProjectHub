@@ -1,5 +1,6 @@
 package com.example.projecthub.entities;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 import java.io.Serializable;
@@ -7,7 +8,10 @@ import java.util.Objects;
 
 @Embeddable
 public class ProjectMemberId implements Serializable {
+    @Column(name = "project_id")
     private Long projectId;
+
+    @Column(name = "user_id")
     private Long userId;
 
     public ProjectMemberId() {}

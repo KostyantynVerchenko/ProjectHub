@@ -29,7 +29,7 @@ public class ProjectService {
         return this.projectRepository.findById(id).get();
     }
 
-    public void createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, User user) {
+    public Project createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, User user) {
         if (this.projectRepository.existsProjectByProjectKey(projectKey)) {
             throw new IllegalArgumentException("Project already exists");
         }
@@ -51,10 +51,12 @@ public class ProjectService {
                 "projectKey", project.getProjectKey(),
                 "name", project.getName()
         ));
+
+        return project;
     }
 
     @Transactional
-    public void updateProject(Long id, Project projectData, User user) {
+    public Project updateProject(Long id, Project projectData, User user) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
 
@@ -72,26 +74,26 @@ public class ProjectService {
         project.setStartDate(projectData.getStartDate());
         project.setEndDate(projectData.getEndDate());
 
-        projectRepository.save(project);
+        Project savedProject = projectRepository.save(project);
 
         Map<String, Object> changes = new LinkedHashMap<>();
         if (!Objects.equals(oldName, project.getName())) {
-            changes.put("name", List.of(oldName, project.getName()));
+            changes.put("name", Arrays.asList(oldName, project.getName()));
         }
         if (!Objects.equals(oldDescription, project.getDescription())) {
-            changes.put("description", List.of(oldDescription, project.getDescription()));
+            changes.put("description", Arrays.asList(oldDescription, project.getDescription()));
         }
         if (!Objects.equals(oldStatus, project.getStatus())) {
-            changes.put("status", List.of(oldStatus, project.getStatus()));
+            changes.put("status", Arrays.asList(oldStatus, project.getStatus()));
         }
         if (!Objects.equals(oldVisibility, project.getVisibility())) {
-            changes.put("visibility", List.of(oldVisibility, project.getVisibility()));
+            changes.put("visibility", Arrays.asList(oldVisibility, project.getVisibility()));
         }
         if (!Objects.equals(oldStartDate, project.getStartDate())) {
-            changes.put("startDate", List.of(oldStartDate, project.getStartDate()));
+            changes.put("startDate", Arrays.asList(oldStartDate, project.getStartDate()));
         }
         if (!Objects.equals(oldEndDate, project.getEndDate())) {
-            changes.put("endDate", List.of(oldEndDate, project.getEndDate()));
+            changes.put("endDate", Arrays.asList(oldEndDate, project.getEndDate()));
         }
 
         if (!changes.isEmpty()) {
@@ -117,6 +119,7 @@ public class ProjectService {
                 ));
             }
         }
+        return savedProject;
     }
 
     @Transactional

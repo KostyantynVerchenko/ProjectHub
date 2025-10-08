@@ -6,7 +6,9 @@ import com.example.projecthub.entities.ProjectMemberId;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.ProjectMemberRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -23,7 +25,7 @@ public class ProjectMemberService {
     @Transactional
     public void addMember(Project project, User user, String role) {
 
-        if (projectMemberRepository.existsByProjectIdAndUserId(project.getId(), user.getId())) {
+        if (projectMemberRepository.existsByProject_IdAndUser_Id(project.getId(), user.getId())) {
             throw new IllegalArgumentException("Already exists");
         }
 
@@ -51,8 +53,9 @@ public class ProjectMemberService {
 
     @Transactional
     public void removeMember(Project project, User user) {
-        ProjectMemberId projectMemberId = new ProjectMemberId(project.getId(), user.getId());
-
-        projectMemberRepository.deleteProjectMemberByProjectMemberId(projectMemberId);
+        int deleted = projectMemberRepository.deleteByProjectIdAndUserId(project.getId(), user.getId());
+        if (deleted == 0) {
+            throw new IllegalArgumentException("Member not found");
+        }
     }
 }
