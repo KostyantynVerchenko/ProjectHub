@@ -4,6 +4,7 @@ import com.example.projecthub.entities.Role;
 import com.example.projecthub.repositories.RoleRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -24,5 +25,16 @@ public class RoleService {
         return names.stream()
                 .map(roleRepository::findByName)
                 .collect(Collectors.toSet());
+    }
+
+    public Set<Role> findExistingByNamesOrThrow(Set<String> names) {
+        List<Role> found = roleRepository.findAllByNameIn(names);
+        if (found.size() != names.size()) {
+            Set<String> foundNames = found.stream().map(Role::getName).collect(Collectors.toSet());
+            Set<String> missingNames = names.stream().filter(name -> !foundNames.contains(name)).collect(Collectors.toSet());
+            throw new IllegalArgumentException("Unknown roles: " + missingNames);
+        }
+
+        return new HashSet<>(found);
     }
 }

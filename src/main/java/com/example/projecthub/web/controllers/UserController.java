@@ -4,20 +4,25 @@ import com.example.projecthub.entities.User;
 import com.example.projecthub.entities.Role;
 import com.example.projecthub.services.RoleService;
 import com.example.projecthub.services.UserService;
-import jakarta.validation.constraints.NotBlank;
+import com.example.projecthub.web.dto.AdminUserEditRequest;
+import com.example.projecthub.web.dto.UpdateUserRolesRequest;
+import com.example.projecthub.web.dto.UserProfileResponse;
+import com.example.projecthub.web.dto.UserSelfEditRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
-import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.springframework.http.ResponseEntity.ok;
 
 @Validated
-@Controller
+@RestController
+@RequestMapping("/api")
 public class UserController {
 
     private RoleService roleService;
@@ -28,99 +33,72 @@ public class UserController {
         this.roleService = roleService;
     }
 
-    private void fillProfileModel(Model model, Principal principal) {
-        User user = userService.findByEmail(principal.getName());
-
-        model.addAttribute("email", user.getEmail());
-        model.addAttribute("displayName", user.getDisplayName());
-        model.addAttribute("firstName", user.getFirstName());
-        model.addAttribute("lastName", user.getLastName());
-        model.addAttribute("bio", user.getBio());
-    }
-
-    private void fillProfileModelByUserId(Long userId, Model model) {
-        User user = userService.findById(userId);
-
-        model.addAttribute("email", user.getEmail());
-        model.addAttribute("displayName", user.getDisplayName());
-        model.addAttribute("firstName", user.getFirstName());
-        model.addAttribute("lastName", user.getLastName());
-        model.addAttribute("bio", user.getBio());
-    }
-
     @GetMapping("/profile")
-    public String profile(Model model, Principal principal) {
-        fillProfileModel(model, principal);
-        return "profile";
-    }
-
-    @GetMapping("/profile/edit")
-    public String editProfile(Model model, Principal principal) {
-        fillProfileModel(model, principal);
-        return "profile_edit";
-    }
-
-    @PostMapping("/profile/edit")
-    public String editProfile(@RequestParam @NotBlank String displayName,
-                              @RequestParam String firstName,
-                              @RequestParam String lastName,
-                              @RequestParam String bio,
-                              Principal principal) {
+    public ResponseEntity<Object> profile(Principal principal) {
         User user = userService.findByEmail(principal.getName());
-        userService.updateUser(user, displayName, bio, firstName, lastName);
-        return "redirect:/profile";
+        UserProfileResponse userProfileDto = new UserProfileResponse(user);
+
+        return ok(userProfileDto);
+    }
+
+    @PutMapping("/profile/edit")
+    public ResponseEntity<Object> editProfile(@RequestBody @Valid UserSelfEditRequest userSelfEditRequest, Principal principal) {
+        User user = userService.findByEmail(principal.getName());
+        User updatedUser = userService.updateUser(user, userSelfEditRequest.getDisplayName(), userSelfEditRequest.getBio(), userSelfEditRequest.getFirstName(), userSelfEditRequest.getLastName());
+
+        return ok(new UserProfileResponse(updatedUser));
     }
 
     @GetMapping("/admin/users")
     @PreAuthorize("hasRole('ADMIN')")
-    public String users(Model model) {
-        model.addAttribute("users", userService.getAllUsers());
-        return "admin_users";
+    public ResponseEntity<Object> users() {
+        var allUsers = userService.getAllUsers();
+
+        return ok(allUsers.stream().map(UserProfileResponse::new).toList());
     }
 
-    @PostMapping("/admin/users/{id}/roles")
+    @PutMapping("/admin/users/{id}/roles")
     @PreAuthorize("hasRole('ADMIN')")
-    public String roles(@PathVariable Long id,
-                        @RequestParam List<String> roles) {
+    public ResponseEntity<Object> roles(@PathVariable Long id,
+                                        @RequestBody @Valid UpdateUserRolesRequest updateUserRolesRequest,
+                                        Principal principal) {
+
+        Set<String> normalizedRoles = updateUserRolesRequest.getRoles().stream()
+                .map(s -> s.trim().toUpperCase())
+                .map(s -> {
+                    if (s.startsWith("ROLE_")) {
+                        return s;
+                    }
+                    return "ROLE_" + s;
+                })
+                .collect(Collectors.toSet());
 
         User user = userService.findById(id);
 
-        Set<Role> roleEntities = roleService.findByNames(roles);
+        Set<Role> roleEntities = roleService.findExistingByNamesOrThrow(normalizedRoles);
+
+        if (principal.getName().equalsIgnoreCase(user.getEmail()) && roleEntities.stream().noneMatch(r -> "ROLE_ADMIN".equals(r.getName()))) {
+            return ResponseEntity.status(409).build();
+        }
 
         userService.updateRoleForUser(user, roleEntities);
-
-        return "redirect:/admin/users?saved";
+        return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/admin/users/{id}/edit")
+    @PutMapping("/admin/users/{id}/edit")
     @PreAuthorize("hasRole('ADMIN')")
-    public String editUser(@PathVariable Long id, Model model) {
-        fillProfileModelByUserId(id, model);
-        return "admin_user_edit";
-    }
-
-    @PostMapping("/admin/users/{id}/edit")
-    @PreAuthorize("hasRole('ADMIN')")
-    public String editUser(@PathVariable Long id,
-                           @RequestParam String email,
-                           @RequestParam String displayName,
-                           @RequestParam String firstName,
-                           @RequestParam String lastName,
-                           @RequestParam String bio, RedirectAttributes redirectAttributes) {
+    public ResponseEntity<Object> editUser(@PathVariable Long id,
+                                           @RequestBody @Valid AdminUserEditRequest adminUserEditRequest) {
         User user = userService.findById(id);
-        try {
-            userService.updateUserByAdmin(user, email, displayName, bio, firstName, lastName);
-            return "redirect:/admin/users?saved";
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("message", "Invalid email address");
-            return "redirect:/admin/users/" + id + "/edit";
-        }
+        userService.updateUserByAdmin(user, adminUserEditRequest.getEmail(), adminUserEditRequest.getDisplayName(), adminUserEditRequest.getBio(), adminUserEditRequest.getFirstName(), adminUserEditRequest.getLastName());
+
+        return ok(new UserProfileResponse(user));
     }
 
-    @PostMapping("/admin/users/{id}/delete")
+    @DeleteMapping("/admin/users/{id}/delete")
     @PreAuthorize("hasRole('ADMIN')")
-    public String deleteUser(@PathVariable Long id) {
+    public ResponseEntity<Object> deleteUser(@PathVariable Long id) {
         userService.deleteUserById(id);
-        return "redirect:/admin/users?deleted";
+        return ResponseEntity.noContent().build();
     }
 }

@@ -4,6 +4,7 @@ import com.example.projecthub.entities.Project;
 import com.example.projecthub.entities.ProjectStatus;
 import com.example.projecthub.entities.User;
 import com.example.projecthub.repositories.ProjectRepository;
+import com.example.projecthub.web.dto.UpdateProjectRequest;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -56,7 +57,7 @@ public class ProjectService {
     }
 
     @Transactional
-    public Project updateProject(Long id, Project projectData, User user) {
+    public Project updateProject(Long id, UpdateProjectRequest updateProjectRequest, User user) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
 
@@ -67,33 +68,33 @@ public class ProjectService {
         LocalDate oldStartDate = project.getStartDate();
         LocalDate oldEndDate = project.getEndDate();
 
-        project.setName(projectData.getName());
-        project.setDescription(projectData.getDescription());
-        project.setStatus(projectData.getStatus());
-        project.setVisibility(projectData.getVisibility());
-        project.setStartDate(projectData.getStartDate());
-        project.setEndDate(projectData.getEndDate());
+        project.setName(updateProjectRequest.getName());
+        project.setDescription(updateProjectRequest.getDescription());
+        project.setStatus(updateProjectRequest.getStatus());
+        project.setVisibility(updateProjectRequest.getVisibility());
+        project.setStartDate(updateProjectRequest.getStartDate());
+        project.setEndDate(updateProjectRequest.getEndDate());
 
         Project savedProject = projectRepository.save(project);
 
         Map<String, Object> changes = new LinkedHashMap<>();
-        if (!Objects.equals(oldName, project.getName())) {
-            changes.put("name", Arrays.asList(oldName, project.getName()));
+        if (!Objects.equals(oldName, savedProject.getName())) {
+            changes.put("name", Arrays.asList(oldName, savedProject.getName()));
         }
-        if (!Objects.equals(oldDescription, project.getDescription())) {
-            changes.put("description", Arrays.asList(oldDescription, project.getDescription()));
+        if (!Objects.equals(oldDescription, savedProject.getDescription())) {
+            changes.put("description", Arrays.asList(oldDescription, savedProject.getDescription()));
         }
-        if (!Objects.equals(oldStatus, project.getStatus())) {
-            changes.put("status", Arrays.asList(oldStatus, project.getStatus()));
+        if (!Objects.equals(oldStatus, savedProject.getStatus())) {
+            changes.put("status", Arrays.asList(oldStatus, savedProject.getStatus()));
         }
-        if (!Objects.equals(oldVisibility, project.getVisibility())) {
-            changes.put("visibility", Arrays.asList(oldVisibility, project.getVisibility()));
+        if (!Objects.equals(oldVisibility, savedProject.getVisibility())) {
+            changes.put("visibility", Arrays.asList(oldVisibility, savedProject.getVisibility()));
         }
-        if (!Objects.equals(oldStartDate, project.getStartDate())) {
-            changes.put("startDate", Arrays.asList(oldStartDate, project.getStartDate()));
+        if (!Objects.equals(oldStartDate, savedProject.getStartDate())) {
+            changes.put("startDate", Arrays.asList(oldStartDate, savedProject.getStartDate()));
         }
-        if (!Objects.equals(oldEndDate, project.getEndDate())) {
-            changes.put("endDate", Arrays.asList(oldEndDate, project.getEndDate()));
+        if (!Objects.equals(oldEndDate, savedProject.getEndDate())) {
+            changes.put("endDate", Arrays.asList(oldEndDate, savedProject.getEndDate()));
         }
 
         if (!changes.isEmpty()) {

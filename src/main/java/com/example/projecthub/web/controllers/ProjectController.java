@@ -59,17 +59,7 @@ public class ProjectController {
                                 @RequestBody UpdateProjectRequest updateProjectRequest,
                                 Principal principal) {
         User user = userService.findByEmail(principal.getName());
-
-        Project project = new Project();
-
-        project.setName(updateProjectRequest.getName());
-        project.setDescription(updateProjectRequest.getDescription());
-        project.setStatus(updateProjectRequest.getStatus());
-        project.setVisibility(updateProjectRequest.getVisibility());
-        project.setStartDate(updateProjectRequest.getStartDate());
-        project.setEndDate(updateProjectRequest.getEndDate());
-
-        Project updatedProject = projectService.updateProject(id, project, user);
+        Project updatedProject = projectService.updateProject(id, updateProjectRequest, user);
 
         return ok(new ProjectResponse(updatedProject));
     }
