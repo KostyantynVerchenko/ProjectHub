@@ -2,6 +2,7 @@ package com.example.projecthub.project.api.response;
 
 import com.example.projecthub.project.domain.Project;
 import com.example.projecthub.project.domain.ProjectStatus;
+import com.example.projecthub.task.domain.Task;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

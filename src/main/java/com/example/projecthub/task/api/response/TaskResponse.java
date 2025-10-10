@@ -1,11 +1,17 @@
-package com.example.projecthub.task.api;
+package com.example.projecthub.task.api.response;
 
+import com.example.projecthub.comment.api.response.CommentResponse;
+import com.example.projecthub.comment.domain.Comment;
+import com.example.projecthub.tag.api.response.TaskTagResponse;
 import com.example.projecthub.task.domain.Task;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
-public class TaskDTO {
+public class TaskResponse {
     private Long id;
     private UUID uuid;
     private String key;
@@ -17,8 +23,10 @@ public class TaskDTO {
     private Integer timeSpentMinutes;
     private Integer progressPercent;
     private LocalDate dueDate;
+    private List<CommentResponse> comments;
+    private List<TaskTagResponse> tags;
 
-    public TaskDTO(Task task) {
+    public TaskResponse(Task task) {
         this.id = task.getId();
         this.uuid = task.getUuid();
         this.key = task.getKey();
@@ -30,6 +38,19 @@ public class TaskDTO {
         this.timeSpentMinutes = task.getTimeSpentMinutes();
         this.progressPercent = task.getProgressPercent();
         this.dueDate = task.getDueDate();
+
+        if (task.getTags() != null) {
+            this.tags = task.getTags().stream().map(TaskTagResponse::new).collect(Collectors.toList());
+        } else {
+            this.tags = new ArrayList<>();
+        }
+    }
+
+    public TaskResponse(Task task, List<Comment> comments) {
+        this(task);
+        if (comments != null) {
+            this.comments = comments.stream().map(CommentResponse::new).toList();
+        }
     }
 
     public Long getId() {
@@ -118,5 +139,21 @@ public class TaskDTO {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public List<CommentResponse> getComments() {
+        return comments;
+    }
+
+    public void setComments(List<CommentResponse> comments) {
+        this.comments = comments;
+    }
+
+    public List<TaskTagResponse> getTags() {
+        return tags;
+    }
+
+    public void setTags(List<TaskTagResponse> tags) {
+        this.tags = tags;
     }
 }

@@ -3,7 +3,7 @@ package com.example.projecthub.task.service;
 import com.example.projecthub.project.domain.Project;
 import com.example.projecthub.task.repository.TaskRepository;
 import com.example.projecthub.notification.service.NotificationService;
-import com.example.projecthub.task.api.TaskDTO;
+import com.example.projecthub.task.api.response.TaskResponse;
 import com.example.projecthub.task.domain.Task;
 import com.example.projecthub.task.domain.TaskPriority;
 import com.example.projecthub.task.domain.TaskStatus;
@@ -37,7 +37,7 @@ public class TaskService {
     }
 
     @Transactional
-    public void createTask(Project project, String title, String description, Integer estimateMinutes, LocalDate deadline, User assignee, User reporter) {
+    public Task createTask(Project project, String title, String description, Integer estimateMinutes, LocalDate deadline, User assignee, User reporter) {
         Task task = new Task();
 
         task.setProject(project);
@@ -66,7 +66,7 @@ public class TaskService {
         ));
 
         try {
-            TaskDTO dto = new TaskDTO(savedTask);
+            TaskResponse dto = new TaskResponse(savedTask);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, reporter, "CREATE_TASK", null, json, "Task created");
@@ -74,6 +74,7 @@ public class TaskService {
             throw new RuntimeException("Failed to serialize task", e);
         }
 
+        return savedTask;
     }
 
     private String generateTaskKey(Project project) {
@@ -86,7 +87,7 @@ public class TaskService {
         Task task = taskRepository.findById(id)
                         .orElseThrow(() -> new IllegalArgumentException("Task not found"));
         try {
-            TaskDTO oldDto = new TaskDTO(task);
+            TaskResponse oldDto = new TaskResponse(task);
             String oldJson = objectMapper.writeValueAsString(oldDto);
 
             task.setStatus(status);
@@ -95,7 +96,7 @@ public class TaskService {
 
             Task savedTask = taskRepository.save(task);
 
-            TaskDTO dto = new TaskDTO(savedTask);
+            TaskResponse dto = new TaskResponse(savedTask);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "UPDATE_BY_USER", oldJson, json, "Task updated by user");
@@ -117,7 +118,7 @@ public class TaskService {
         Project project = task.getProject();
 
         try {
-            TaskDTO oldDto = new TaskDTO(task);
+            TaskResponse oldDto = new TaskResponse(task);
             String oldJson = objectMapper.writeValueAsString(oldDto);
 
             task.setTitle(title);
@@ -145,7 +146,7 @@ public class TaskService {
                 ));
             }
 
-            TaskDTO dto = new TaskDTO(savedTask);
+            TaskResponse dto = new TaskResponse(savedTask);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "UPDATE_BY_MANAGER", oldJson, json, "Task updated by manager");
@@ -161,7 +162,7 @@ public class TaskService {
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Task not found"));
         try {
-            TaskDTO dto = new TaskDTO(task);
+            TaskResponse dto = new TaskResponse(task);
             String json = objectMapper.writeValueAsString(dto);
 
             if (task.getAssignee() != null) {

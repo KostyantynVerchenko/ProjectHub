@@ -5,13 +5,14 @@ import com.example.projecthub.tag.domain.Tag;
 import com.example.projecthub.task.domain.Task;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.tag.repository.TagRepository;
-import com.example.projecthub.tag.api.TagDTO;
+import com.example.projecthub.tag.api.response.TagResponse;
 import com.example.projecthub.task.service.TaskHistoryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -33,11 +34,15 @@ public class TagService {
         return tagRepository.findById(id).get();
     }
 
+    public List<Tag> getAllTags() {
+        return tagRepository.findAll();
+    }
+
     @Transactional
-    public void updateTag(User user, Task task, Tag tag, String name, String slug, String colorHex) {
+    public Tag updateTag(User user, Task task, Tag tag, String name, String slug, String colorHex) {
 
         try {
-            TagDTO oldDto = new TagDTO(tag);
+            TagResponse oldDto = new TagResponse(tag);
             String oldJson = objectMapper.writeValueAsString(oldDto);
 
             tag.setName(name);
@@ -46,7 +51,7 @@ public class TagService {
 
             Tag savedTag = tagRepository.save(tag);
 
-            TagDTO dto = new TagDTO(savedTag);
+            TagResponse dto = new TagResponse(savedTag);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "UPDATE_TAG", oldJson, json, "Tag updated by user: " + user.getFirstName() + " " + user.getLastName());
@@ -60,6 +65,7 @@ public class TagService {
                         "name", savedTag.getName()
                 ));
             }
+            return savedTag;
 
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize dto", e);
@@ -71,7 +77,7 @@ public class TagService {
         Tag tag = tagRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Tag not found with id: " + id));
         try {
-            TagDTO dto = new TagDTO(tag);
+            TagResponse dto = new TagResponse(tag);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "DELETE_TAG", json, null, "Tag deleted by user: " + user.getFirstName() + " " + user.getLastName());
@@ -93,7 +99,7 @@ public class TagService {
     }
 
     @Transactional
-    public void createTag(User user, Task task, String name, String slug, String colorHex) {
+    public Tag createTag(User user, Task task, String name, String slug, String colorHex) {
         Tag tag = new Tag();
         tag.setName(name);
         tag.setSlug(slug);
@@ -103,7 +109,7 @@ public class TagService {
         Tag savedTag = tagRepository.save(tag);
 
         try {
-            TagDTO dto = new TagDTO(savedTag);
+            TagResponse dto = new TagResponse(savedTag);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "CREATE_TAG", null, json, "Tag created by user: " + user.getFirstName() + " " + user.getLastName());
@@ -117,6 +123,36 @@ public class TagService {
                         "name", savedTag.getName()
                 ));
             }
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize dto", e);
+        }
+        return savedTag;
+    }
+
+    public Tag attachTag(User user, Task task, Tag tag) {
+        if (task.getTags() != null && task.getTags().contains(tag)) {
+            return tag;
+        }
+
+        tag.addTask(task);
+        Tag savedTag = tagRepository.save(tag);
+
+        try {
+            TagResponse dto = new TagResponse(savedTag);
+            String json = objectMapper.writeValueAsString(dto);
+
+            taskHistoryService.saveTask(task, user, "ATTACH_TAG", null, json, "Tag attached by user: " + user.getFirstName() + " " + user.getLastName());
+
+            if (task.getAssignee() != null) {
+                notificationService.sendSystemNotification(task.getAssignee(), Map.of(
+                        "event", "TAG_ATTACHED",
+                        "taskId", task.getId(),
+                        "taskKey", task.getKey(),
+                        "tagId", savedTag.getId(),
+                        "name", savedTag.getName()
+                ));
+            }
+            return savedTag;
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize dto", e);
         }

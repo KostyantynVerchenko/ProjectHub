@@ -1,20 +1,20 @@
-package com.example.projecthub.tag.api;
+package com.example.projecthub.tag.api.response;
 
 import com.example.projecthub.tag.domain.Tag;
 
 import java.time.LocalDateTime;
 
-public class TagDTO {
+public class TagResponse {
     private Long id;
     private String name;
     private String slug;
     private String colorHex;
     private LocalDateTime createdAt;
 
-    public TagDTO() {
+    public TagResponse() {
     }
 
-    public TagDTO(Tag tag) {
+    public TagResponse(Tag tag) {
         this.id = tag.getId();
         this.name = tag.getName();
         this.slug = tag.getSlug();

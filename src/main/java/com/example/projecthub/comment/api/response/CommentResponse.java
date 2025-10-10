@@ -1,10 +1,10 @@
-package com.example.projecthub.comment.api;
+package com.example.projecthub.comment.api.response;
 
 import com.example.projecthub.comment.domain.Comment;
 
 import java.time.LocalDateTime;
 
-public class CommentDTO {
+public class CommentResponse {
 
     private Long id;
     private Long taskId;
@@ -14,9 +14,9 @@ public class CommentDTO {
     private LocalDateTime createdAt;
     private LocalDateTime deletedAt;
 
-    public CommentDTO() {}
+    public CommentResponse() {}
 
-    public CommentDTO(Comment comment) {
+    public CommentResponse(Comment comment) {
         this.id = comment.getId();
         this.taskId = comment.getTask() != null ? comment.getTask().getId() : null;
         this.authorId = comment.getAuthor() != null ? comment.getAuthor().getId() : null;

@@ -5,7 +5,7 @@ import com.example.projecthub.notification.service.NotificationService;
 import com.example.projecthub.task.domain.Task;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.comment.repository.CommentRepository;
-import com.example.projecthub.comment.api.CommentDTO;
+import com.example.projecthub.comment.api.response.CommentResponse;
 import com.example.projecthub.task.service.TaskHistoryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -56,7 +56,7 @@ public class CommentService {
         );
 
         try {
-            CommentDTO dto = new CommentDTO(savedComment);
+            CommentResponse dto = new CommentResponse(savedComment);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, author, "CREATE_COMMENT", null, json, "Comment created by user: " + author.getFirstName() + " " + author.getLastName());
@@ -74,7 +74,7 @@ public class CommentService {
     @Transactional
     public Comment updateComment(Task task, User user, Comment comment, String body) {
         try {
-            CommentDTO oldDto = new CommentDTO(comment);
+            CommentResponse oldDto = new CommentResponse(comment);
             String oldJson = objectMapper.writeValueAsString(oldDto);
 
             comment.setBody(body);
@@ -82,7 +82,7 @@ public class CommentService {
 
             Comment savedComment = commentRepository.save(comment);
 
-            CommentDTO dto = new CommentDTO(savedComment);
+            CommentResponse dto = new CommentResponse(savedComment);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "UPDATE_COMMENT", oldJson, json, "Comment updated by user: " + user.getFirstName() + " " + user.getLastName());
@@ -96,7 +96,7 @@ public class CommentService {
     @Transactional
     public void deleteComment(Task task, User user, Comment comment) {
         try {
-            CommentDTO dto = new CommentDTO(comment);
+            CommentResponse dto = new CommentResponse(comment);
             String json = objectMapper.writeValueAsString(dto);
 
             taskHistoryService.saveTask(task, user, "DELETE_COMMENT", json, null, "Comment deleted by user: " + user.getFirstName() + " " + user.getLastName());
