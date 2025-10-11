@@ -1,19 +1,21 @@
 package com.example.projecthub.projectmember.api.request;
 
+import com.example.projecthub.projectmember.domain.ProjectRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public class ProjectMemberAddRequest {
     @Email
     @NotBlank
     private String email;
 
-    @NotBlank
-    private String role;
+    @NotNull
+    private ProjectRole role;
 
     public ProjectMemberAddRequest() {}
 
-    public ProjectMemberAddRequest(String email, String role) {
+    public ProjectMemberAddRequest(String email, ProjectRole role) {
         this.email = email;
         this.role = role;
     }
@@ -26,11 +28,11 @@ public class ProjectMemberAddRequest {
         this.email = email;
     }
 
-    public String getRole() {
+    public ProjectRole getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(ProjectRole role) {
         this.role = role;
     }
 }

@@ -10,13 +10,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ProjectMemberRepository extends JpaRepository<ProjectMember, ProjectMemberId> {
     List<ProjectMember> findByProject(Project project);
     boolean existsByProject_IdAndUser_Id(Long projectId, Long userId);
 
-    @Modifying
-    @Query(value = "DELETE FROM project_members WHERE project_id = :pid AND user_id = :uid", nativeQuery = true)
-    int deleteByProjectIdAndUserId(@Param("pid") Long pid, @Param("uid") Long uid);
+    Optional<ProjectMember> findByProject_IdAndUser_Id(Long projectId, Long userId);
 }

@@ -25,7 +25,7 @@ public class ProjectMember {
     private User user;
 
     @Column(name = "role", length = 50)
-    private String role;
+    private ProjectRole role;
 
     @Column(name = "joined_at", nullable = false, updatable = false, insertable = false)
     private LocalDateTime joinedAt;
@@ -56,11 +56,11 @@ public class ProjectMember {
         this.user = user;
     }
 
-    public String getRole() {
+    public ProjectRole getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(ProjectRole role) {
         this.role = role;
     }
 

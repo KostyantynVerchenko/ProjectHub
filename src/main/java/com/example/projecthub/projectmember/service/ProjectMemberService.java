@@ -2,6 +2,7 @@ package com.example.projecthub.projectmember.service;
 
 import com.example.projecthub.project.domain.Project;
 import com.example.projecthub.projectmember.domain.ProjectMember;
+import com.example.projecthub.projectmember.domain.ProjectRole;
 import com.example.projecthub.projectmember.domain.id.ProjectMemberId;
 import com.example.projecthub.notification.service.NotificationService;
 import com.example.projecthub.user.domain.User;
@@ -10,11 +11,12 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class ProjectMemberService {
     private final NotificationService notificationService;
-    private ProjectMemberRepository projectMemberRepository;
+    private final ProjectMemberRepository projectMemberRepository;
 
     public ProjectMemberService(ProjectMemberRepository projectMemberRepository, NotificationService notificationService) {
         this.projectMemberRepository = projectMemberRepository;
@@ -22,21 +24,15 @@ public class ProjectMemberService {
     }
 
     @Transactional
-    public void addMember(Project project, User user, String role) {
+    public void addMember(Project project, User user, ProjectRole role, User actor) {
+
+        assertOwnerRequest(project, actor);
+        validateAssignableRole(role);
 
         if (projectMemberRepository.existsByProject_IdAndUser_Id(project.getId(), user.getId())) {
             throw new IllegalArgumentException("Already exists");
         }
 
-        ProjectMemberId projectMemberId = new ProjectMemberId(project.getId(), user.getId());
-
-        ProjectMember member = new ProjectMember();
-        member.setProjectMemberId(projectMemberId);
-        member.setProject(project);
-        member.setUser(user);
-        member.setRole(role);
-
-        projectMemberRepository.save(member);
         notificationService.sendProjectInviteNotification(
                 user,
                 Map.of(
@@ -44,17 +40,84 @@ public class ProjectMemberService {
                         "projectId", project.getId(),
                         "projectKey", project.getProjectKey(),
                         "projectName", project.getName(),
-                        "role", role
+                        "role", role.name()
                 )
         );
-
+        createMembership(project, user, role);
     }
 
     @Transactional
-    public void removeMember(Project project, User user) {
-        int deleted = projectMemberRepository.deleteByProjectIdAndUserId(project.getId(), user.getId());
-        if (deleted == 0) {
-            throw new IllegalArgumentException("Member not found");
+    public void removeMember(Project project, User user, User actor) {
+        assertOwnerRequest(project, actor);
+
+        ProjectMember member = projectMemberRepository.findByProject_IdAndUser_Id(project.getId(), user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Not found"));
+
+        if (member.getRole() != null && member.getRole().isOwner()) {
+            throw new IllegalArgumentException("Cannot remove owner");
+        }
+
+        projectMemberRepository.delete(member);
+        project.getMembers().remove(member);
+    }
+
+    @Transactional
+    public void updateMemberRole(Project project, User user, ProjectRole role, User actor) {
+        assertOwnerRequest(project, actor);
+        validateAssignableRole(role);
+
+        ProjectMember member = projectMemberRepository.findByProject_IdAndUser_Id(project.getId(), user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Not found"));
+
+        if (member.getRole() != null && member.getRole().isOwner()) {
+            throw new IllegalArgumentException("Cannot change owner role");
+        }
+
+        member.setRole(role);
+        projectMemberRepository.save(member);
+    }
+
+    @Transactional
+    public void registerOwner(Project project, User owner) {
+        if (project == null || owner == null) {
+            return;
+        }
+
+        Optional<ProjectMember> existingMember = projectMemberRepository.findByProject_IdAndUser_Id(project.getId(), owner.getId());
+        if (existingMember.isPresent()) {
+            ProjectMember member = existingMember.get();
+            if (member.getRole() == null || !member.getRole().isOwner()) {
+                member.setRole(ProjectRole.OWNER);
+                projectMemberRepository.save(member);
+            }
+            return;
+        }
+        createMembership(project, owner, ProjectRole.OWNER);
+    }
+
+    private ProjectMember createMembership(Project project, User user, ProjectRole role) {
+        ProjectMemberId memberId = new ProjectMemberId(project.getId(), user.getId());
+        ProjectMember member = new ProjectMember();
+        member.setProjectMemberId(memberId);
+        member.setProject(project);
+        member.setUser(user);
+        member.setRole(role);
+
+        ProjectMember savedMember = projectMemberRepository.save(member);
+        project.getMembers().add(savedMember);
+
+        return savedMember;
+    }
+
+    private void validateAssignableRole(ProjectRole role) {
+        if (role == null || role.isOwner()) {
+            throw new IllegalArgumentException("Invalid role");
+        }
+    }
+
+    private void assertOwnerRequest(Project project, User actor) {
+        if (project.getCreatedBy() == null || actor == null || !project.getCreatedBy().getId().equals(actor.getId())) {
+            throw new IllegalArgumentException("Not owner request");
         }
     }
 }

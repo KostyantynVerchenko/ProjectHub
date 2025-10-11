@@ -3,6 +3,7 @@ package com.example.projecthub.project.service;
 import com.example.projecthub.project.api.request.ProjectUpdateRequest;
 import com.example.projecthub.project.domain.Project;
 import com.example.projecthub.project.domain.ProjectStatus;
+import com.example.projecthub.projectmember.service.ProjectMemberService;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.project.repository.ProjectRepository;
 import com.example.projecthub.notification.service.NotificationService;
@@ -17,10 +18,12 @@ import java.util.stream.Collectors;
 public class ProjectService {
     private final ProjectRepository projectRepository;
     private final NotificationService notificationService;
+    private final ProjectMemberService projectMemberService;
 
-    public ProjectService(ProjectRepository projectRepository, NotificationService notificationService) {
+    public ProjectService(ProjectRepository projectRepository, NotificationService notificationService, ProjectMemberService projectMemberService) {
         this.projectRepository = projectRepository;
         this.notificationService = notificationService;
+        this.projectMemberService = projectMemberService;
     }
 
     public List<Project> getAllProjectsByUserId(Long id) {
@@ -28,7 +31,8 @@ public class ProjectService {
     }
 
     public Project getProjectById(Long id) {
-        return this.projectRepository.findById(id).get();
+        return this.projectRepository.findById(id).
+                orElseThrow(() -> new IllegalArgumentException("Project not found"));
     }
 
     public Project createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, User user) {
@@ -46,6 +50,7 @@ public class ProjectService {
         project.setLead(user);
 
         this.projectRepository.save(project);
+        this.projectMemberService.registerOwner(project, user);
 
         notificationService.sendSystemNotification(user, Map.of(
                 "event", "PROJECT_CREATED",

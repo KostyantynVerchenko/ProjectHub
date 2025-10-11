@@ -1,15 +1,16 @@
 package com.example.projecthub.projectmember.api.response;
 
 import com.example.projecthub.common.response.UserSummaryResponse;
+import com.example.projecthub.projectmember.domain.ProjectRole;
 
 import java.time.LocalDateTime;
 
 public class ProjectMemberResponse {
     private UserSummaryResponse user;
-    private String role;
+    private ProjectRole role;
     private LocalDateTime joinDate;
 
-    public ProjectMemberResponse(UserSummaryResponse user, String role, LocalDateTime joinDate) {
+    public ProjectMemberResponse(UserSummaryResponse user, ProjectRole role, LocalDateTime joinDate) {
         this.user = user;
         this.role = role;
         this.joinDate = joinDate;
@@ -23,11 +24,11 @@ public class ProjectMemberResponse {
         this.user = user;
     }
 
-    public String getRole() {
+    public ProjectRole getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(ProjectRole role) {
         this.role = role;
     }
 

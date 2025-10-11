@@ -31,7 +31,8 @@ public class TagService {
     }
 
     public Tag getTagById(Long id) {
-        return tagRepository.findById(id).get();
+        return tagRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Tag not found"));
     }
 
     public List<Tag> getAllTags() {
