@@ -109,6 +109,10 @@ public class CommentService {
     }
 
     public Comment getCommentById(Long id) {
-        return commentRepository.getCommentById(id);
+        Comment comment = commentRepository.getCommentById(id);
+        if (comment == null) {
+            throw new RuntimeException("Comment with id " + id + " not found");
+        }
+        return comment;
     }
 }

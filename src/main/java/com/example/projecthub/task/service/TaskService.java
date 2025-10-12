@@ -15,6 +15,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -26,13 +27,11 @@ public class TaskService {
     private TaskRepository taskRepository;
     private TaskHistoryService taskHistoryService;
     private ObjectMapper objectMapper;
-    private EntityManager entityManager;
 
-    public TaskService(TaskRepository taskRepository, TaskHistoryService taskHistoryService, ObjectMapper objectMapper, EntityManager entityManager, NotificationService notificationService) {
+    public TaskService(TaskRepository taskRepository, TaskHistoryService taskHistoryService, ObjectMapper objectMapper, NotificationService notificationService) {
         this.taskRepository = taskRepository;
         this.taskHistoryService = taskHistoryService;
         this.objectMapper = objectMapper;
-        this.entityManager = entityManager;
         this.notificationService = notificationService;
     }
 
@@ -174,11 +173,10 @@ public class TaskService {
                 ));
             }
 
-            entityManager.detach(task);
-
             taskHistoryService.saveTask(task, user, "DELETE_TASK", json, null, "Task deleted");
 
-            taskRepository.delete(task);
+            task.setDeletedAt(LocalDateTime.now());
+            taskRepository.save(task);
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Failed to serialize task", e);
         }

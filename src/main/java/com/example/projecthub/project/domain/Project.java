@@ -4,6 +4,8 @@ import com.example.projecthub.projectmember.domain.ProjectMember;
 import com.example.projecthub.user.domain.User;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.Where;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
@@ -14,6 +16,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "projects")
+@SQLDelete(sql = "UPDATE projects SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
+@Where(clause = "deleted_at IS NULL")
 public class Project {
 
     @Id
@@ -75,6 +79,11 @@ public class Project {
 
     public void setMembers(Set<ProjectMember> members) {
         this.members = members;
+    }
+
+    @PreRemove
+    public void preRemove() {
+        this.deletedAt = LocalDateTime.now();
     }
 
     public Project() {}

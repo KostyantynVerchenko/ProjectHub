@@ -11,6 +11,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -159,7 +160,8 @@ public class ProjectService {
             ));
         }
 
-        projectRepository.delete(project);
+        project.setDeletedAt(LocalDateTime.now());
+        projectRepository.save(project);
     }
 
 

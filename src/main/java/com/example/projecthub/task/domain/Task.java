@@ -5,6 +5,8 @@ import com.example.projecthub.user.domain.User;
 import com.example.projecthub.project.domain.Project;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.Where;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
@@ -15,6 +17,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "tasks")
+@SQLDelete(sql = "UPDATE tasks SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?")
+@Where(clause = "deleted_at IS NULL")
 public class Task {
 
     @Id
@@ -83,6 +87,11 @@ public class Task {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "task_tags", joinColumns = @JoinColumn(name = "task_id"), inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private Set<Tag> tags = new HashSet<>();
+
+    @PreRemove
+    public void preRemove() {
+        this.deletedAt = LocalDateTime.now();
+    }
 
     public void addTag(Tag tag) {
         tags.add(tag);
