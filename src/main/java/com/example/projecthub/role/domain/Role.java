@@ -15,8 +15,9 @@ public class Role {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "name", nullable = false, unique = true)
-    private String name;
+    private RoleName name;
 
     @Column(name = "description")
     private String description;
@@ -29,7 +30,7 @@ public class Role {
 
     public Role() {}
 
-    public Role(String name, String description) {
+    public Role(RoleName name, String description) {
         this.name = name;
         this.description = description;
     }
@@ -60,11 +61,11 @@ public class Role {
         this.id = id;
     }
 
-    public String getName() {
+    public RoleName getName() {
         return name;
     }
 
-    public void setName(String name) {
+    public void setName(RoleName name) {
         this.name = name;
     }
 

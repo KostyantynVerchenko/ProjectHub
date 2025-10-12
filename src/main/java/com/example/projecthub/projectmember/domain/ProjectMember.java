@@ -24,6 +24,7 @@ public class ProjectMember {
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     private User user;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "role", length = 50)
     private ProjectRole role;
 

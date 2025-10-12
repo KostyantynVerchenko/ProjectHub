@@ -1,5 +1,6 @@
 package com.example.projecthub.user.api;
 
+import com.example.projecthub.role.domain.RoleName;
 import com.example.projecthub.user.api.request.AdminUserUpdateRequest;
 import com.example.projecthub.user.api.request.UserRolesUpdateRequest;
 import com.example.projecthub.user.api.request.UserSelfUpdateRequest;
@@ -63,21 +64,13 @@ public class UserController {
                                         @RequestBody @Valid UserRolesUpdateRequest updateUserRolesRequest,
                                         Principal principal) {
 
-        Set<String> normalizedRoles = updateUserRolesRequest.getRoles().stream()
-                .map(s -> s.trim().toUpperCase())
-                .map(s -> {
-                    if (s.startsWith("ROLE_")) {
-                        return s;
-                    }
-                    return "ROLE_" + s;
-                })
-                .collect(Collectors.toSet());
+        Set<RoleName> normalizedRoles = roleService.normalizedRoleName(updateUserRolesRequest.getRoles());
 
         User user = userService.findById(id);
 
         Set<Role> roleEntities = roleService.findExistingByNamesOrThrow(normalizedRoles);
 
-        if (principal.getName().equalsIgnoreCase(user.getEmail()) && roleEntities.stream().noneMatch(r -> "ROLE_ADMIN".equals(r.getName()))) {
+        if (principal.getName().equalsIgnoreCase(user.getEmail()) && roleEntities.stream().noneMatch(r -> RoleName.ROLE_ADMIN.equals(r.getName()))) {
             return ResponseEntity.status(409).build();
         }
 

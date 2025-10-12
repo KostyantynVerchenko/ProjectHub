@@ -1,6 +1,7 @@
 package com.example.projecthub.role.service;
 
 import com.example.projecthub.role.domain.Role;
+import com.example.projecthub.role.domain.RoleName;
 import com.example.projecthub.role.repository.RoleRepository;
 import org.springframework.stereotype.Service;
 
@@ -17,24 +18,31 @@ public class RoleService {
         this.roleRepository = roleRepository;
     }
 
-    public Role findByName(String name) {
-        return roleRepository.findByName(name);
+    public Role findByName(RoleName name) {
+        return roleRepository.findByName(name)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown role: " + name));
     }
 
-    public Set<Role> findByNames(List<String> names) {
+    public Set<Role> findByNames(List<RoleName> names) {
         return names.stream()
-                .map(roleRepository::findByName)
-                .collect(Collectors.toSet());
+                .map(this::findByName)
+                .collect(Collectors.toCollection(HashSet::new));
     }
 
-    public Set<Role> findExistingByNamesOrThrow(Set<String> names) {
+    public Set<Role> findExistingByNamesOrThrow(Set<RoleName> names) {
         List<Role> found = roleRepository.findAllByNameIn(names);
         if (found.size() != names.size()) {
-            Set<String> foundNames = found.stream().map(Role::getName).collect(Collectors.toSet());
-            Set<String> missingNames = names.stream().filter(name -> !foundNames.contains(name)).collect(Collectors.toSet());
+            Set<RoleName> foundNames = found.stream().map(Role::getName).collect(Collectors.toSet());
+            Set<RoleName> missingNames = names.stream().filter(name -> !foundNames.contains(name)).collect(Collectors.toSet());
             throw new IllegalArgumentException("Unknown roles: " + missingNames);
         }
 
         return new HashSet<>(found);
+    }
+
+    public Set<RoleName> normalizedRoleName(Set<String> rawName) {
+        return rawName.stream()
+                .map(RoleName::fromString)
+                .collect(Collectors.toSet());
     }
 }

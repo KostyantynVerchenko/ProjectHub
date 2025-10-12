@@ -26,7 +26,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .withUsername(user.getEmail())
                 .password(user.getPasswordHash())
                 .authorities(user.getRoles().stream()
-                        .map(r -> r.getName())
+                        .map(role -> role.getName().name())
                         .toArray(String[]::new))
                 .accountLocked(!user.isActive())
                 .build();

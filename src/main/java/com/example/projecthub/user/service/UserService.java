@@ -2,6 +2,8 @@ package com.example.projecthub.user.service;
 
 import com.example.projecthub.role.domain.Role;
 import com.example.projecthub.notification.service.NotificationService;
+import com.example.projecthub.role.domain.RoleName;
+import com.example.projecthub.role.service.RoleService;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.role.repository.RoleRepository;
 import com.example.projecthub.user.repository.UserRepository;
@@ -17,13 +19,13 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
+    private final RoleService roleService;
     private final PasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
 
-    public UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder, NotificationService notificationService) {
+    public UserService(UserRepository userRepository, RoleService roleService, PasswordEncoder passwordEncoder, NotificationService notificationService) {
         this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
+        this.roleService = roleService;
         this.passwordEncoder = passwordEncoder;
         this.notificationService = notificationService;
     }
@@ -165,7 +167,7 @@ public class UserService {
         user.setActive(true);
         user.setEmailVerified(false);
 
-        Role role = roleRepository.findByName("ROLE_USER");
+        Role role = roleService.findByName(RoleName.ROLE_USER);
 
         user.getRoles().add(role);
 
@@ -189,14 +191,14 @@ public class UserService {
     @Transactional
     public void updateRoleForUser(User user, Set<Role> roles) {
         Set<String> oldRoles = user.getRoles().stream()
-                .map(Role::getName)
+                .map(role -> role.getName().name())
                 .collect(Collectors.toSet());
 
         user.setRoles(roles);
         userRepository.save(user);
 
         Set<String> newRoles = user.getRoles().stream()
-                .map(Role::getName)
+                .map(role -> role.getName().name())
                 .collect(Collectors.toSet());
 
         notificationService.sendSystemNotification(user, Map.of(
