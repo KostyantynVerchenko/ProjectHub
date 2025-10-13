@@ -36,6 +36,13 @@ public class ProjectService {
                 orElseThrow(() -> new IllegalArgumentException("Project not found"));
     }
 
+    public Project getProjectForUser(Long id, User user) {
+        Project project = getProjectById(id);
+        projectMemberService.assertProjectMembership(project, user);
+
+        return project;
+    }
+
     public Project createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, User user) {
         if (this.projectRepository.existsProjectByProjectKey(projectKey)) {
             throw new IllegalArgumentException("Project already exists");
@@ -67,6 +74,8 @@ public class ProjectService {
     public Project updateProject(Long id, ProjectUpdateRequest projectUpdateRequest, User user) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found"));
+
+        projectMemberService.assertManagerPrivileges(project, user);
 
         String oldName = project.getName();
         String oldDescription = project.getDescription();

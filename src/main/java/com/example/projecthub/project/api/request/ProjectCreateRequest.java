@@ -1,12 +1,28 @@
 package com.example.projecthub.project.api.request;
 
 import com.example.projecthub.project.domain.ProjectStatus;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public class ProjectCreateRequest {
+    @NotBlank
+    @Pattern(regexp = "^[A-Z0-9]+$", message = "Project key must contain only uppercase letters and digits")
+    @Size(max = 30)
     private String projectKey;
+
+    @NotBlank
+    @Size(max = 255)
     private String name;
+
+    @Size(max = 500)
     private String description;
+
+    @NotNull
     private ProjectStatus status;
+
+    @NotBlank
     private String visibility;
 
     public ProjectCreateRequest() {}

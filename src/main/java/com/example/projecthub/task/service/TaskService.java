@@ -1,6 +1,7 @@
 package com.example.projecthub.task.service;
 
 import com.example.projecthub.project.domain.Project;
+import com.example.projecthub.projectmember.service.ProjectMemberService;
 import com.example.projecthub.task.repository.TaskRepository;
 import com.example.projecthub.notification.service.NotificationService;
 import com.example.projecthub.task.api.response.TaskResponse;
@@ -27,16 +28,26 @@ public class TaskService {
     private TaskRepository taskRepository;
     private TaskHistoryService taskHistoryService;
     private ObjectMapper objectMapper;
+    private final ProjectMemberService projectMemberService;
+    private final TaskPermissionService taskPermissionService;
 
-    public TaskService(TaskRepository taskRepository, TaskHistoryService taskHistoryService, ObjectMapper objectMapper, NotificationService notificationService) {
+    public TaskService(TaskRepository taskRepository, TaskHistoryService taskHistoryService, ObjectMapper objectMapper, NotificationService notificationService, ProjectMemberService projectMemberService, TaskPermissionService taskPermissionService) {
         this.taskRepository = taskRepository;
         this.taskHistoryService = taskHistoryService;
         this.objectMapper = objectMapper;
         this.notificationService = notificationService;
+        this.projectMemberService = projectMemberService;
+        this.taskPermissionService = taskPermissionService;
     }
 
     @Transactional
     public Task createTask(Project project, String title, String description, Integer estimateMinutes, LocalDate deadline, User assignee, User reporter) {
+        taskPermissionService.assertCanCreateTask(project, reporter);
+
+        if (assignee != null && !projectMemberService.isProjectMember(project, assignee)) {
+            throw new IllegalArgumentException("Assignee is not a project member");
+        }
+
         Task task = new Task();
 
         task.setProject(project);
@@ -85,6 +96,9 @@ public class TaskService {
     public Task updateTaskByUser(User user, Long id, TaskStatus status, Integer timeSpentMinutes, Integer progressPercent) {
         Task task = taskRepository.findById(id)
                         .orElseThrow(() -> new IllegalArgumentException("Task not found"));
+
+        taskPermissionService.assertCanEditTaskAsUser(task, user);
+
         try {
             TaskResponse oldDto = new TaskResponse(task);
             String oldJson = objectMapper.writeValueAsString(oldDto);
@@ -111,6 +125,12 @@ public class TaskService {
     public Task updateByManager(User user, Long id, String title, String description, Integer estimateMinutes, LocalDate deadline, TaskPriority priority, User assignee) {
         Task task = taskRepository.findById(id)
                         .orElseThrow(() -> new IllegalArgumentException("Task not found"));
+
+        taskPermissionService.assertManager(task, user);
+
+        if (assignee != null && !projectMemberService.isProjectMember(task.getProject(), assignee)) {
+            throw new IllegalArgumentException("Assignee is not a project member");
+        }
 
         Long oldAssigneeId = task.getAssignee() != null ? task.getAssignee().getId() : null;
 
@@ -160,6 +180,9 @@ public class TaskService {
     public void deleteTask(User user, Long id) {
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Task not found"));
+
+        taskPermissionService.assertCanDeleteTask(task, user);
+
         try {
             TaskResponse dto = new TaskResponse(task);
             String json = objectMapper.writeValueAsString(dto);
@@ -182,11 +205,20 @@ public class TaskService {
         }
     }
 
-    public List<Task> getAllTasksByProject(Long projectId) {
-        return taskRepository.findByProjectId(projectId);
+    public List<Task> getAllTasksByProject(Project project, User user) {
+        projectMemberService.assertProjectMembership(project, user);
+
+        return taskRepository.findByProjectId(project.getId());
     }
 
     public Task getTaskById(Long id) {
         return taskRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Task not found"));
+    }
+
+    public Task getTaskForUser(Long id, User user) {
+        Task task = getTaskById(id);
+        taskPermissionService.assertCanViewTask(task, user);
+
+        return task;
     }
 }

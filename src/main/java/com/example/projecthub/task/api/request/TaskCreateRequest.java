@@ -1,13 +1,27 @@
 package com.example.projecthub.task.api.request;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 
 public class TaskCreateRequest {
     private Long id;
+
+    @NotBlank
+    @Size(max = 255)
     private String title;
+
+    @Size(max = 500)
     private String description;
+
+    @PositiveOrZero
     private Integer estimateMinutes;
+
+    @FutureOrPresent
     private LocalDate dueDate;
+
+    @NotBlank
+    @Email
     private String assigneeEmail;
 
     public TaskCreateRequest() {

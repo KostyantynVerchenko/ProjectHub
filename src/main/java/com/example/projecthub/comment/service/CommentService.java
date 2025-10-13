@@ -3,6 +3,7 @@ package com.example.projecthub.comment.service;
 import com.example.projecthub.comment.domain.Comment;
 import com.example.projecthub.notification.service.NotificationService;
 import com.example.projecthub.task.domain.Task;
+import com.example.projecthub.task.service.TaskPermissionService;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.comment.repository.CommentRepository;
 import com.example.projecthub.comment.api.response.CommentResponse;
@@ -22,16 +23,20 @@ public class CommentService {
     private final NotificationService notificationService;
     private CommentRepository commentRepository;
     private ObjectMapper objectMapper;
+    private final TaskPermissionService taskPermissionService;
 
-    public CommentService(CommentRepository commentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, NotificationService notificationService) {
+    public CommentService(CommentRepository commentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, NotificationService notificationService, TaskPermissionService taskPermissionService) {
         this.commentRepository = commentRepository;
         this.objectMapper = objectMapper;
         this.taskHistoryService = taskHistoryService;
         this.notificationService = notificationService;
+        this.taskPermissionService = taskPermissionService;
     }
 
     @Transactional
     public Comment addComment(Task task, User author, String body) {
+        taskPermissionService.assertCanParticipate(task, author);
+
         Comment comment = new Comment();
 
         comment.setAuthor(author);
@@ -73,6 +78,8 @@ public class CommentService {
 
     @Transactional
     public Comment updateComment(Task task, User user, Comment comment, String body) {
+        taskPermissionService.assertCanEditComment(task, comment, user);
+
         try {
             CommentResponse oldDto = new CommentResponse(comment);
             String oldJson = objectMapper.writeValueAsString(oldDto);
@@ -95,6 +102,8 @@ public class CommentService {
 
     @Transactional
     public void deleteComment(Task task, User user, Comment comment) {
+        taskPermissionService.assertCanEditComment(task, comment, user);
+
         try {
             CommentResponse dto = new CommentResponse(comment);
             String json = objectMapper.writeValueAsString(dto);

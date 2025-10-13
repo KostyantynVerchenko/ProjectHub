@@ -9,22 +9,18 @@ import com.example.projecthub.task.api.request.TaskCreateRequest;
 import com.example.projecthub.task.api.request.UserTaskUpdateRequest;
 import com.example.projecthub.task.api.response.TaskResponse;
 import com.example.projecthub.task.domain.Task;
-import com.example.projecthub.task.domain.TaskStatus;
 import com.example.projecthub.task.service.TaskService;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.user.service.UserService;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
-import org.springframework.ui.Model;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.security.Principal;
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.springframework.http.ResponseEntity.ok;
@@ -47,19 +43,22 @@ public class TaskController {
     }
 
     @GetMapping("/projects/{id}/tasks")
-    public ResponseEntity<?> tasks(@PathVariable @Positive Long id) {
-        List<Task> tasks = taskService.getAllTasksByProject(id);
+    public ResponseEntity<?> tasks(@PathVariable @Positive Long id, Principal principal) {
+        User user = userService.findByEmail(principal.getName());
+        Project project = projectService.getProjectById(id);
+
+        List<Task> tasks = taskService.getAllTasksByProject(project, user);
 
         return ok(tasks.stream().map(TaskResponse::new).toList());
     }
 
     @PostMapping("/projects/{id}/tasks")
     public ResponseEntity<?> saveTask(@PathVariable @Positive Long id,
-                           @RequestBody TaskCreateRequest taskCreateRequest,
+                           @Valid @RequestBody TaskCreateRequest taskCreateRequest,
                            Principal principal) {
         User assignee = userService.findByEmail(taskCreateRequest.getAssigneeEmail());
-        Project project = projectService.getProjectById(id);
         User user = userService.findByEmail(principal.getName());
+        Project project = projectService.getProjectForUser(id, user);
         Task newTask = taskService.createTask(project, taskCreateRequest.getTitle(), taskCreateRequest.getDescription(), taskCreateRequest.getEstimateMinutes(), taskCreateRequest.getDueDate(), assignee, user);
 
         URI location = ServletUriComponentsBuilder.fromCurrentContextPath().path("/api/tasks/{id}").buildAndExpand(newTask.getId()).toUri();
@@ -69,7 +68,8 @@ public class TaskController {
 
     @GetMapping("/tasks/{id}")
     public ResponseEntity<?> showTask(@PathVariable @Positive Long id, Principal principal) {
-        Task task = taskService.getTaskById(id);
+        User user = userService.findByEmail(principal.getName());
+        Task task = taskService.getTaskForUser(id, user);
         List<Comment> comments = commentService.getComments(task);
 
         return ok(new TaskResponse(task, comments));
@@ -77,7 +77,7 @@ public class TaskController {
 
     @PutMapping("/tasks/{id}/update-user")
     public ResponseEntity<?> updateTask(@PathVariable @Positive Long id,
-                             @RequestBody UserTaskUpdateRequest userTaskUpdateRequest,
+                             @Valid @RequestBody UserTaskUpdateRequest userTaskUpdateRequest,
                              Principal principal) {
         User user = userService.findByEmail(principal.getName());
         Task task = taskService.updateTaskByUser(user, id, userTaskUpdateRequest.getStatus(), userTaskUpdateRequest.getTimeSpentMinutes(), userTaskUpdateRequest.getProgressPercent());
@@ -87,7 +87,7 @@ public class TaskController {
 
     @PutMapping("/tasks/{id}/update-manager")
     public ResponseEntity<?> updateTask(@PathVariable @Positive Long id,
-                                        @RequestBody ManagerTaskUpdateRequest managerTaskUpdateRequest,
+                                        @Valid @RequestBody ManagerTaskUpdateRequest managerTaskUpdateRequest,
                                         Principal principal) {
         User user = userService.findByEmail(principal.getName());
 

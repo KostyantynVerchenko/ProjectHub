@@ -1,16 +1,30 @@
 package com.example.projecthub.task.api.request;
 
 import com.example.projecthub.task.domain.TaskPriority;
+import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 
 public class ManagerTaskUpdateRequest {
 
+    @NotBlank
+    @Size(max = 255)
     private String title;
+
+    @Size(max = 500)
     private String description;
+
+    @PositiveOrZero
     private Integer estimateMinutes;
+
+    @FutureOrPresent
     private LocalDate deadline;
+
+    @NotNull
     private TaskPriority priority;
+
+    @NotBlank
+    @Email
     private String assigneeEmail;
 
     public ManagerTaskUpdateRequest() {

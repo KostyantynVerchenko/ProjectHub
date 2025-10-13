@@ -3,6 +3,7 @@ package com.example.projecthub.attachment.service;
 import com.example.projecthub.attachment.domain.Attachment;
 import com.example.projecthub.infrastructure.storage.s3.S3Service;
 import com.example.projecthub.task.domain.Task;
+import com.example.projecthub.task.service.TaskPermissionService;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.attachment.repository.AttachmentRepository;
 import com.example.projecthub.attachment.api.response.AttachmentResponse;
@@ -22,20 +23,25 @@ public class AttachmentService {
     private AttachmentRepository attachmentRepository;
     private ObjectMapper objectMapper;
     private TaskHistoryService taskHistoryService;
+    private TaskPermissionService taskPermissionService;
 
-    public AttachmentService(S3Service s3Service, AttachmentRepository attachmentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService) {
+    public AttachmentService(S3Service s3Service, AttachmentRepository attachmentRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, TaskPermissionService taskPermissionService) {
         this.s3Service = s3Service;
         this.attachmentRepository = attachmentRepository;
         this.objectMapper = objectMapper;
         this.taskHistoryService = taskHistoryService;
+        this.taskPermissionService = taskPermissionService;
     }
 
-    public List<Attachment> getAllAttachmentsByTask(Task task) {
+    public List<Attachment> getAllAttachmentsByTask(Task task, User user) {
+        taskPermissionService.assertCanViewTask(task, user);
         return attachmentRepository.findAllByTask(task);
     }
 
     @Transactional
     public Attachment uploadAttachment(User user, Task task, MultipartFile file) throws IOException {
+        taskPermissionService.assertCanUploadAttachment(task, user);
+
         if (file.isEmpty()) {
             throw new IllegalArgumentException("File is empty");
         }
@@ -81,6 +87,8 @@ public class AttachmentService {
     }
 
     public String downloadAttachmentWithPresignedUrl(User user, Task task, Attachment attachment) {
+        taskPermissionService.assertCanViewTask(task, user);
+
         String key = attachment.getStoragePath();
         String filename = attachment.getFilename();
         if (!s3Service.exists(key)) {
@@ -101,6 +109,8 @@ public class AttachmentService {
 
     @Transactional
     public void deleteAttachment(User user, Task task, Attachment attachment) {
+        taskPermissionService.assertCanDeleteAttachment(task, attachment, user);
+
         String key = attachment.getStoragePath();
 
         try {

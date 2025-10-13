@@ -36,17 +36,18 @@ public class AttachmentController {
     }
 
     @GetMapping("/tasks/{id}/attachments")
-    public ResponseEntity<Object> attachments(@PathVariable @Positive Long id) {
-        Task task = taskService.getTaskById(id);
-        List<Attachment> attachments = attachmentService.getAllAttachmentsByTask(task);
+    public ResponseEntity<Object> attachments(@PathVariable @Positive Long id, Principal principal) {
+        User user = userService.findByEmail(principal.getName());
+        Task task = taskService.getTaskForUser(id, user);
+        List<Attachment> attachments = attachmentService.getAllAttachmentsByTask(task, user);
 
         return ok(attachments.stream().map(AttachmentResponse::new).toList());
     }
 
     @PostMapping("/tasks/{id}/attachments")
     public ResponseEntity<Object> uploadAttachment(@PathVariable @Positive Long id, @RequestPart("file") MultipartFile file, Principal principal) throws IOException {
-        Task task = taskService.getTaskById(id);
         User user = userService.findByEmail(principal.getName());
+        Task task = taskService.getTaskForUser(id, user);
 
         Attachment newAttachment = attachmentService.uploadAttachment(user, task, file);
         AttachmentResponse dto = new AttachmentResponse(newAttachment);

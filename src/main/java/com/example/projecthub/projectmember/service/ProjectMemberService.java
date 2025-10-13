@@ -120,4 +120,49 @@ public class ProjectMemberService {
             throw new IllegalArgumentException("Not owner request");
         }
     }
+
+    private boolean isSameUser(User user1, User user2) {
+        if (user1 == null || user2 == null) {
+            return false;
+        }
+
+        return user1.getId().equals(user2.getId());
+    }
+
+    public boolean isProjectMember(Project project, User user) {
+        if (project == null || user == null || user.getId() == null) {
+            return false;
+        }
+        if (isSameUser(project.getCreatedBy(), user) || isSameUser(project.getLead(), user)) {
+            return true;
+        }
+
+        return projectMemberRepository.existsByProject_IdAndUser_Id(project.getId(), user.getId());
+    }
+
+    public boolean hasManagerPrivileges(Project project, User user) {
+        if (project == null || user == null || user.getId() == null) {
+            return false;
+        }
+        if (isSameUser(project.getCreatedBy(), user) || isSameUser(project.getLead(), user)) {
+            return true;
+        }
+
+        return projectMemberRepository.findByProject_IdAndUser_Id(project.getId(), user.getId())
+                .map(ProjectMember::getRole)
+                .filter(role -> role != null && role.isManagerOrOwner())
+                .isPresent();
+    }
+
+    public void assertProjectMembership(Project project, User user) {
+        if (!isProjectMember(project, user)) {
+            throw new IllegalArgumentException("You are not a project member");
+        }
+    }
+
+    public void assertManagerPrivileges(Project project, User user) {
+        if (!hasManagerPrivileges(project, user)) {
+            throw new IllegalArgumentException("You are not allowed to manage this project");
+        }
+    }
 }

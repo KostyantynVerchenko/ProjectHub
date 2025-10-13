@@ -10,6 +10,7 @@ import com.example.projecthub.projectmember.service.ProjectMemberService;
 import com.example.projecthub.project.service.ProjectService;
 import com.example.projecthub.user.service.UserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,10 +34,10 @@ public class ProjectMemberController {
     }
 
     @PostMapping("/projects/{id}/members")
-    public ResponseEntity<Object> addMember(@PathVariable Long id, @Valid @RequestBody ProjectMemberAddRequest addMemberRequest, Principal principal) {
+    public ResponseEntity<Object> addMember(@PathVariable @Positive Long id, @Valid @RequestBody ProjectMemberAddRequest addMemberRequest, Principal principal) {
         User actor = userService.findByEmail(principal.getName());
         User user = userService.findByEmail(addMemberRequest.getEmail());
-        Project project = projectService.getProjectById(id);
+        Project project = projectService.getProjectForUser(id, actor);
 
         projectMemberService.addMember(project, user, addMemberRequest.getRole(), actor);
 
@@ -46,8 +47,9 @@ public class ProjectMemberController {
     }
 
     @GetMapping("/projects/{id}/members")
-    public ResponseEntity<Object> members(@PathVariable Long id) {
-        Project project = projectService.getProjectById(id);
+    public ResponseEntity<Object> members(@PathVariable @Positive Long id, Principal principal) {
+        User user = userService.findByEmail(principal.getName());
+        Project project = projectService.getProjectForUser(id, user);
 
         var members = project.getMembers().stream()
                 .map(pm -> new ProjectMemberResponse(
@@ -59,12 +61,12 @@ public class ProjectMemberController {
     }
 
     @DeleteMapping("/projects/{pid}/members/{uid}/remove")
-    public ResponseEntity<Object> removeMember(@PathVariable Long pid,
-                                               @PathVariable Long uid,
+    public ResponseEntity<Object> removeMember(@PathVariable @Positive Long pid,
+                                               @PathVariable @Positive Long uid,
                                                Principal principal) {
-        Project project = projectService.getProjectById(pid);
         User user = userService.findById(uid);
         User actor = userService.findByEmail(principal.getName());
+        Project project = projectService.getProjectForUser(pid, user);
 
         projectMemberService.removeMember(project, user, actor);
 
@@ -72,13 +74,13 @@ public class ProjectMemberController {
     }
 
     @PatchMapping("/projects/{pid}/members/{uid}/role")
-    public ResponseEntity<Object> changeRole(@PathVariable Long pid,
-                                             @PathVariable Long uid,
+    public ResponseEntity<Object> changeRole(@PathVariable @Positive Long pid,
+                                             @PathVariable @Positive Long uid,
                                              @Valid @RequestBody ProjectMemberRoleUpdateRequest projectMemberRoleUpdateRequest,
                                              Principal principal) {
-        Project project = projectService.getProjectById(pid);
         User member = userService.findById(uid);
         User actor = userService.findByEmail(principal.getName());
+        Project project = projectService.getProjectForUser(pid, actor);
 
         projectMemberService.updateMemberRole(project, member, projectMemberRoleUpdateRequest.getRole(), actor);
 

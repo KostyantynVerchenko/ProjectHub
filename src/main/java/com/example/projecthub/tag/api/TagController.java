@@ -43,7 +43,7 @@ public class TagController {
     @PostMapping("/tasks/{id}/tags")
     public ResponseEntity<?> createTag(@PathVariable @Positive Long id, @Valid @RequestBody TagCreateRequest tagCreateRequest, Principal principal) {
         User user = userService.findByEmail(principal.getName());
-        Task task = taskService.getTaskById(id);
+        Task task = taskService.getTaskForUser(id, user);
 
         Tag newTag = tagService.createTag(user, task, tagCreateRequest.getName(), tagCreateRequest.getSlug(), tagCreateRequest.getColorHex());
 
@@ -52,9 +52,9 @@ public class TagController {
 
     @PostMapping("/tasks/{taskId}/tags/{tagId}")
     public ResponseEntity<?> addTagToTask(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, Principal principal) {
-        Task task = taskService.getTaskById(taskId);
         User user = userService.findByEmail(principal.getName());
         Tag tag = tagService.getTagById(tagId);
+        Task task = taskService.getTaskForUser(taskId, user);
 
         Tag attached = tagService.attachTag(user, task, tag);
 
@@ -62,10 +62,10 @@ public class TagController {
     }
 
     @PutMapping("/tasks/{taskId}/tags/{tagId}/edit")
-    public ResponseEntity<?> editTaskTag(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, @RequestBody TagCreateRequest tagCreateRequest, Principal principal) {
-        Task task = taskService.getTaskById(taskId);
+    public ResponseEntity<?> editTaskTag(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, @Valid @RequestBody TagCreateRequest tagCreateRequest, Principal principal) {
         Tag tag = tagService.getTagById(tagId);
         User user = userService.findByEmail(principal.getName());
+        Task task = taskService.getTaskForUser(taskId, user);
 
         Tag updatedTag = tagService.updateTag(user, task, tag, tagCreateRequest.getName(), tagCreateRequest.getSlug(), tagCreateRequest.getColorHex());
 
@@ -74,8 +74,8 @@ public class TagController {
 
     @DeleteMapping("/tasks/{taskId}/tags/{tagId}/delete")
     public ResponseEntity<?> deleteTaskTag(@PathVariable @Positive Long taskId, @PathVariable @Positive Long tagId, Principal principal) {
-        Task task = taskService.getTaskById(taskId);
         User user = userService.findByEmail(principal.getName());
+        Task task = taskService.getTaskForUser(taskId, user);
 
         tagService.deleteTagById(user, task, tagId);
 

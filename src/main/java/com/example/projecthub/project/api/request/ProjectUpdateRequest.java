@@ -1,14 +1,26 @@
 package com.example.projecthub.project.api.request;
 
 import com.example.projecthub.project.domain.ProjectStatus;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
 public class ProjectUpdateRequest {
+    @NotBlank
+    @Size(max = 255)
     private String name;
+
+    @Size(max = 500)
     private String description;
+
+    @NotNull
     private ProjectStatus status;
+
+    @NotBlank
     private String visibility;
+
     private LocalDate startDate;
     private LocalDate endDate;
 

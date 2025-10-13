@@ -3,6 +3,7 @@ package com.example.projecthub.tag.service;
 import com.example.projecthub.notification.service.NotificationService;
 import com.example.projecthub.tag.domain.Tag;
 import com.example.projecthub.task.domain.Task;
+import com.example.projecthub.task.service.TaskPermissionService;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.tag.repository.TagRepository;
 import com.example.projecthub.tag.api.response.TagResponse;
@@ -22,12 +23,14 @@ public class TagService {
     private TagRepository tagRepository;
     private ObjectMapper objectMapper;
     private TaskHistoryService taskHistoryService;
+    private final TaskPermissionService taskPermissionService;
 
-    public TagService(TagRepository tagRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, NotificationService notificationService) {
+    public TagService(TagRepository tagRepository, ObjectMapper objectMapper, TaskHistoryService taskHistoryService, NotificationService notificationService, TaskPermissionService taskPermissionService) {
         this.tagRepository = tagRepository;
         this.objectMapper = objectMapper;
         this.taskHistoryService = taskHistoryService;
         this.notificationService = notificationService;
+        this.taskPermissionService = taskPermissionService;
     }
 
     public Tag getTagById(Long id) {
@@ -41,6 +44,7 @@ public class TagService {
 
     @Transactional
     public Tag updateTag(User user, Task task, Tag tag, String name, String slug, String colorHex) {
+        taskPermissionService.assertCanParticipate(task, user);
 
         try {
             TagResponse oldDto = new TagResponse(tag);
@@ -75,6 +79,8 @@ public class TagService {
 
     @Transactional
     public void deleteTagById(User user, Task task, Long id) {
+        taskPermissionService.assertCanParticipate(task, user);
+
         Tag tag = tagRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Tag not found with id: " + id));
         try {
@@ -101,6 +107,8 @@ public class TagService {
 
     @Transactional
     public Tag createTag(User user, Task task, String name, String slug, String colorHex) {
+        taskPermissionService.assertCanParticipate(task, user);
+
         Tag tag = new Tag();
         tag.setName(name);
         tag.setSlug(slug);
@@ -131,6 +139,8 @@ public class TagService {
     }
 
     public Tag attachTag(User user, Task task, Tag tag) {
+        taskPermissionService.assertCanParticipate(task, user);
+
         if (task.getTags() != null && task.getTags().contains(tag)) {
             return tag;
         }
