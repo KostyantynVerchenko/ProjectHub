@@ -10,9 +10,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Entity
 @Table(name = "projects")
@@ -54,8 +52,9 @@ public class Project {
     @Column(name = "end_date")
     private LocalDate endDate;
 
-    // @Column(name = "metadata", columnDefinition = "jsonb")
-    // private String metadata;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "metadata", columnDefinition = "jsonb")
+    private Map<String, Object> metadata = new HashMap<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", referencedColumnName = "id")
@@ -94,6 +93,7 @@ public class Project {
         this.description = description;
         this.status = status;
         this.visibility = visibility;
+        this.metadata = new HashMap<>();
     }
 
     public Long getId() {
@@ -176,6 +176,14 @@ public class Project {
         this.endDate = endDate;
     }
 
+    public Map<String, Object> getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(Map<String, Object> metadata) {
+        this.metadata = metadata;
+    }
+
     public User getCreatedBy() {
         return createdBy;
     }
@@ -221,6 +229,7 @@ public class Project {
                 ", visibility='" + visibility + '\'' +
                 ", startDate=" + startDate +
                 ", endDate=" + endDate +
+                ", metadata=" + metadata +
                 ", createdBy=" + createdBy +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +

@@ -52,9 +52,7 @@ public class ProjectMemberController {
         Project project = projectService.getProjectForUser(id, user);
 
         var members = project.getMembers().stream()
-                .map(pm -> new ProjectMemberResponse(
-                        new UserSummaryResponse(pm.getUser()), pm.getRole(), pm.getJoinedAt()
-                )).toList();
+                .map(ProjectMemberResponse::new).toList();
 
 
         return ok(members);

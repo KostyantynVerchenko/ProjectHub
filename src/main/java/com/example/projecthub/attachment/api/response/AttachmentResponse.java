@@ -3,9 +3,14 @@ package com.example.projecthub.attachment.api.response;
 import com.example.projecthub.attachment.domain.Attachment;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public class AttachmentResponse {
     private Long id;
+    private Long taskId;
+    private UUID taskUuid;
+    private Long uploadedById;
+    private UUID uploadedByUuid;
     private String filename;
     private String contentType;
     private Long sizeBytes;
@@ -18,6 +23,14 @@ public class AttachmentResponse {
 
     public AttachmentResponse(Attachment attachment) {
         this.id = attachment.getId();
+        if (attachment.getTask() != null) {
+            this.taskId = attachment.getTask().getId();
+            this.taskUuid = attachment.getTask().getUuid();
+        }
+        if (attachment.getUploadedBy() != null) {
+            this.uploadedById = attachment.getUploadedBy().getId();
+            this.uploadedByUuid = attachment.getUploadedBy().getUuid();
+        }
         this.filename = attachment.getFilename();
         this.contentType = attachment.getContentType();
         this.sizeBytes = attachment.getSizeBytes();
@@ -32,6 +45,38 @@ public class AttachmentResponse {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getTaskId() {
+        return taskId;
+    }
+
+    public void setTaskId(Long taskId) {
+        this.taskId = taskId;
+    }
+
+    public UUID getTaskUuid() {
+        return taskUuid;
+    }
+
+    public void setTaskUuid(UUID taskUuid) {
+        this.taskUuid = taskUuid;
+    }
+
+    public Long getUploadedById() {
+        return uploadedById;
+    }
+
+    public void setUploadedById(Long uploadedById) {
+        this.uploadedById = uploadedById;
+    }
+
+    public UUID getUploadedByUuid() {
+        return uploadedByUuid;
+    }
+
+    public void setUploadedByUuid(UUID uploadedByUuid) {
+        this.uploadedByUuid = uploadedByUuid;
     }
 
     public String getFilename() {

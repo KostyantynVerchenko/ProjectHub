@@ -6,6 +6,7 @@ import com.example.projecthub.tag.api.response.TaskTagResponse;
 import com.example.projecthub.task.domain.Task;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import java.util.stream.Collectors;
 public class TaskResponse {
     private Long id;
     private UUID uuid;
+    private Long projectId;
+    private UUID projectUuid;
     private String key;
     private String title;
     private String description;
@@ -23,12 +26,20 @@ public class TaskResponse {
     private Integer timeSpentMinutes;
     private Integer progressPercent;
     private LocalDate dueDate;
+    private Long reporterId;
+    private Long assigneeId;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private List<CommentResponse> comments;
     private List<TaskTagResponse> tags;
 
     public TaskResponse(Task task) {
         this.id = task.getId();
         this.uuid = task.getUuid();
+        if (task.getProject() != null) {
+            this.projectId = task.getProject().getId();
+            this.projectUuid = task.getProject().getUuid();
+        }
         this.key = task.getKey();
         this.title = task.getTitle();
         this.description = task.getDescription();
@@ -38,6 +49,11 @@ public class TaskResponse {
         this.timeSpentMinutes = task.getTimeSpentMinutes();
         this.progressPercent = task.getProgressPercent();
         this.dueDate = task.getDueDate();
+        this.reporterId = task.getReporter() != null ? task.getReporter().getId() : null;
+        this.assigneeId = task.getAssignee() != null ? task.getAssignee().getId() : null;
+        this.createdAt = task.getCreatedAt();
+        this.updatedAt = task.getUpdatedAt();
+        this.comments = new ArrayList<>();
 
         if (task.getTags() != null) {
             this.tags = task.getTags().stream().map(TaskTagResponse::new).collect(Collectors.toList());
@@ -50,6 +66,8 @@ public class TaskResponse {
         this(task);
         if (comments != null) {
             this.comments = comments.stream().map(CommentResponse::new).toList();
+        } else {
+            this.comments = new ArrayList<>();
         }
     }
 
@@ -75,6 +93,22 @@ public class TaskResponse {
 
     public void setKey(String key) {
         this.key = key;
+    }
+
+    public Long getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
+    }
+
+    public UUID getProjectUuid() {
+        return projectUuid;
+    }
+
+    public void setProjectUuid(UUID projectUuid) {
+        this.projectUuid = projectUuid;
     }
 
     public String getTitle() {
@@ -139,6 +173,38 @@ public class TaskResponse {
 
     public void setDueDate(LocalDate dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public Long getReporterId() {
+        return reporterId;
+    }
+
+    public void setReporterId(Long reporterId) {
+        this.reporterId = reporterId;
+    }
+
+    public Long getAssigneeId() {
+        return assigneeId;
+    }
+
+    public void setAssigneeId(Long assigneeId) {
+        this.assigneeId = assigneeId;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 
     public List<CommentResponse> getComments() {

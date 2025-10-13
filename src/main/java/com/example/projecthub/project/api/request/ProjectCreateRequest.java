@@ -6,6 +6,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
 public class ProjectCreateRequest {
     @NotBlank
     @Pattern(regexp = "^[A-Z0-9]+$", message = "Project key must contain only uppercase letters and digits")
@@ -25,6 +29,10 @@ public class ProjectCreateRequest {
     @NotBlank
     private String visibility;
 
+    private LocalDate startDate;
+    private LocalDate endDate;
+    private Map<String, Object> metadata = new HashMap<>();
+
     public ProjectCreateRequest() {}
 
     public ProjectCreateRequest(String projectKey, String name, String description, ProjectStatus status, String visibility) {
@@ -33,6 +41,7 @@ public class ProjectCreateRequest {
         this.description = description;
         this.status = status;
         this.visibility = visibility;
+        this.metadata = new HashMap<>();
     }
 
     public String getProjectKey() {
@@ -73,5 +82,29 @@ public class ProjectCreateRequest {
 
     public void setVisibility(String visibility) {
         this.visibility = visibility;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
+    }
+
+    public Map<String, Object> getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(Map<String, Object> metadata) {
+        this.metadata = metadata;
     }
 }

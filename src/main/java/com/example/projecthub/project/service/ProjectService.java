@@ -43,7 +43,7 @@ public class ProjectService {
         return project;
     }
 
-    public Project createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, User user) {
+    public Project createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, LocalDate startDate, LocalDate endDate, Map<String, Object> metadata, User user) {
         if (this.projectRepository.existsProjectByProjectKey(projectKey)) {
             throw new IllegalArgumentException("Project already exists");
         }
@@ -54,6 +54,9 @@ public class ProjectService {
         project.setDescription(description);
         project.setStatus(status);
         project.setVisibility(visibility);
+        project.setStartDate(startDate);
+        project.setEndDate(endDate);
+        project.setMetadata(metadata);
         project.setCreatedBy(user);
         project.setLead(user);
 
@@ -83,6 +86,7 @@ public class ProjectService {
         String oldVisibility = project.getVisibility();
         LocalDate oldStartDate = project.getStartDate();
         LocalDate oldEndDate = project.getEndDate();
+        Map<String, Object> oldMetadata = project.getMetadata() != null ? new LinkedHashMap<>(project.getMetadata()) : null;
 
         project.setName(projectUpdateRequest.getName());
         project.setDescription(projectUpdateRequest.getDescription());
@@ -90,6 +94,7 @@ public class ProjectService {
         project.setVisibility(projectUpdateRequest.getVisibility());
         project.setStartDate(projectUpdateRequest.getStartDate());
         project.setEndDate(projectUpdateRequest.getEndDate());
+        project.setMetadata(projectUpdateRequest.getMetadata());
 
         Project savedProject = projectRepository.save(project);
 
@@ -111,6 +116,9 @@ public class ProjectService {
         }
         if (!Objects.equals(oldEndDate, savedProject.getEndDate())) {
             changes.put("endDate", Arrays.asList(oldEndDate, savedProject.getEndDate()));
+        }
+        if (!Objects.equals(oldMetadata, savedProject.getMetadata())) {
+            changes.put("metadata", Arrays.asList(oldMetadata, savedProject.getMetadata()));
         }
 
         if (!changes.isEmpty()) {

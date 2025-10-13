@@ -6,7 +6,7 @@ import com.example.projecthub.task.domain.Task;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.UUID;
+import java.util.*;
 
 public class ProjectResponse {
     private Long id;
@@ -18,6 +18,11 @@ public class ProjectResponse {
     private String visibility;
     private LocalDate startDate;
     private LocalDate endDate;
+    private Long leadId;
+    private UUID leadUuid;
+    private Long createdById;
+    private UUID createdByUuid;
+    private Map<String, Object> metadata;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deletedAt;
@@ -34,6 +39,15 @@ public class ProjectResponse {
         this.visibility = project.getVisibility();
         this.startDate = project.getStartDate();
         this.endDate = project.getEndDate();
+        if (project.getLead() != null) {
+            this.leadId = project.getLead().getId();
+            this.leadUuid = project.getLead().getUuid();
+        }
+        if (project.getCreatedBy() != null) {
+            this.createdById = project.getCreatedBy().getId();
+            this.createdByUuid = project.getCreatedBy().getUuid();
+        }
+        this.metadata = project.getMetadata() != null ? new LinkedHashMap<>(project.getMetadata()) : Collections.emptyMap();
         this.createdAt = project.getCreatedAt();
         this.updatedAt = project.getUpdatedAt();
         this.deletedAt = project.getDeletedAt();
@@ -109,6 +123,46 @@ public class ProjectResponse {
 
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+
+    public Long getLeadId() {
+        return leadId;
+    }
+
+    public void setLeadId(Long leadId) {
+        this.leadId = leadId;
+    }
+
+    public UUID getLeadUuid() {
+        return leadUuid;
+    }
+
+    public void setLeadUuid(UUID leadUuid) {
+        this.leadUuid = leadUuid;
+    }
+
+    public Long getCreatedById() {
+        return createdById;
+    }
+
+    public void setCreatedById(Long createdById) {
+        this.createdById = createdById;
+    }
+
+    public UUID getCreatedByUuid() {
+        return createdByUuid;
+    }
+
+    public void setCreatedByUuid(UUID createdByUuid) {
+        this.createdByUuid = createdByUuid;
+    }
+
+    public Map<String, Object> getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(Map<String, Object> metadata) {
+        this.metadata = metadata;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 public class ProjectUpdateRequest {
     @NotBlank
@@ -23,6 +25,7 @@ public class ProjectUpdateRequest {
 
     private LocalDate startDate;
     private LocalDate endDate;
+    private Map<String, Object> metadata = new HashMap<>();
 
     public ProjectUpdateRequest() {}
 
@@ -72,5 +75,13 @@ public class ProjectUpdateRequest {
 
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+
+    public Map<String, Object> getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(Map<String, Object> metadata) {
+        this.metadata = metadata;
     }
 }

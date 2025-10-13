@@ -1,10 +1,28 @@
 package com.example.projecthub.auth.api.request;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 public class RegisterRequest {
+
+    @Email
+    @NotBlank
+    @Size(max = 255)
     public String email;
+
+    @NotBlank
+    @Size(min = 8, max = 32)
     public String password;
+
+    @Size(max = 100)
     public String firstName;
+
+    @Size(max = 100)
     public String lastName;
+
+    @NotBlank
+    @Size(max = 100)
     public String displayName;
 
     public RegisterRequest() {}
