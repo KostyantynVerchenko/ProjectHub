@@ -43,7 +43,16 @@ public class ProjectController {
     public ResponseEntity<Object> newProject(@Valid @RequestBody ProjectCreateRequest newProjectRequest,
                                              Principal principal) {
         User user = userService.findByEmail(principal.getName());
-        Project newProject = projectService.createProject(newProjectRequest.getProjectKey(), newProjectRequest.getName(), newProjectRequest.getDescription(), newProjectRequest.getStatus(), newProjectRequest.getVisibility(), user);
+        Project newProject = projectService.createProject(
+                newProjectRequest.getProjectKey(),
+                newProjectRequest.getName(),
+                newProjectRequest.getDescription(),
+                newProjectRequest.getStatus(),
+                newProjectRequest.getVisibility(),
+                newProjectRequest.getStartDate(),
+                newProjectRequest.getEndDate(),
+                newProjectRequest.getMetadata(),
+                user);
         URI newProjectUri = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(newProject.getId()).toUri();
 
         return ResponseEntity.created(newProjectUri).body(newProjectUri.toString());

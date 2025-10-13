@@ -31,9 +31,10 @@ $$ LANGUAGE plpgsql;
 
 CREATE TABLE roles (
   id           BIGSERIAL PRIMARY KEY,
-  name         VARCHAR(50) NOT NULL UNIQUE,  -- e.g. ROLE_USER
+  name         VARCHAR(50) NOT NULL UNIQUE,
   description  TEXT,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT roles_name_check CHECK ( name IN ('ROLE_USER', 'ROLE_ADMIN') )
 );
 
 CREATE TABLE users (
@@ -81,9 +82,10 @@ CREATE TABLE projects (
 CREATE TABLE project_members (
   project_id BIGINT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role       VARCHAR(50) DEFAULT 'MEMBER',
+  role       VARCHAR(50) NOT NULL DEFAULT 'MEMBER',
   joined_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (project_id, user_id)
+  PRIMARY KEY (project_id, user_id),
+    CONSTRAINT project_member_role_check CHECK ( role IN ('OWNER', 'MANAGER', 'MEMBER') )
 );
 
 CREATE TABLE tags (
@@ -199,8 +201,14 @@ CREATE INDEX idx_tasks_search_gin ON tasks USING GIN (search_text);
 
 INSERT INTO roles (name, description) VALUES
   ('ROLE_USER','Default user role'),
-  ('ROLE_MANAGER','Project manager'),
   ('ROLE_ADMIN','Administrator')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id)
+SELECT  u.id, r.id
+    FROM users u
+        JOIN roles r on r.name = 'ROLE_ADMIN'
+        WHERE u.email = 'admin@example.com'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO users (email, password_hash, first_name, last_name, display_name, email_verified)

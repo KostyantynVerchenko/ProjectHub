@@ -43,7 +43,15 @@ public class ProjectService {
         return project;
     }
 
-    public Project createProject(String projectKey, String name, String description, ProjectStatus status, String visibility, LocalDate startDate, LocalDate endDate, Map<String, Object> metadata, User user) {
+    public Project createProject(String projectKey,
+                                 String name,
+                                 String description,
+                                 ProjectStatus status,
+                                 String visibility,
+                                 LocalDate startDate,
+                                 LocalDate endDate,
+                                 Map<String, Object> metadata,
+                                 User user) {
         if (this.projectRepository.existsProjectByProjectKey(projectKey)) {
             throw new IllegalArgumentException("Project already exists");
         }
