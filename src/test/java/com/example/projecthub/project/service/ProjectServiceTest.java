@@ -62,7 +62,7 @@ class ProjectServiceTest {
     }
 
     @Test
-    void getProjectForUser_throwAccessDeniedException_whenUserIsMember() {
+    void getProjectForUser_returnsProject_whenUserIsMember() {
         Long projectId = 2L;
 
         User owner = new User("owner@example.com", "123456789", "OwnerFirstName", "OwnerLastName", "OwnerDisplayName");
