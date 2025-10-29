@@ -21,4 +21,11 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     @Modifying(clearAutomatically = true)
     @Query("delete from Task t where t.deletedAt is not null and t.deletedAt <: threshold")
     int deleteAllByDeletedAtBefore(@Param("threshold") LocalDateTime threshold);
+
+    @Query(value = "SELECT t.* FROM tasks t " +
+            "WHERE t.deleted_at IS NULL " +
+            "AND t.search_text @@ plainto_tsquery('english', :q) " +
+            "ORDER BY ts_rank_cd(t.search_text, plainto_tsquery('english', :q)) DESC",
+            nativeQuery = true)
+    List<Task> searchByPlainQuery(@Param("q") String q);
 }

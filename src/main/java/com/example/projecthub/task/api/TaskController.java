@@ -111,4 +111,10 @@ public class TaskController {
 
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/tasks/search")
+    public ResponseEntity<?> searchTasks(@RequestParam(name = "q") String q, Principal principal) {
+        List<TaskResponse> result = taskService.searchTasks(q);
+        return ok(result);
+    }
 }

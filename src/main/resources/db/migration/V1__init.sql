@@ -23,8 +23,8 @@ $$;
 CREATE OR REPLACE FUNCTION tasks_tsvector_update() RETURNS trigger AS $$
 BEGIN
   NEW.search_text :=
-    setweight(to_tsvector('russian', coalesce(NEW.title,'')), 'A') ||
-    setweight(to_tsvector('russian', coalesce(NEW.description,'')), 'B');
+    setweight(to_tsvector('english', coalesce(NEW.title,'')), 'A') ||
+    setweight(to_tsvector('english', coalesce(NEW.description,'')), 'B');
   RETURN NEW;
 END
 $$ LANGUAGE plpgsql;
@@ -236,3 +236,8 @@ BEGIN
     ON CONFLICT DO NOTHING;
   END IF;
 END$$;
+
+UPDATE tasks
+SET search_text =
+        setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+        setweight(to_tsvector('english', coalesce(description, '')), 'B');

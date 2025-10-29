@@ -3,6 +3,7 @@ package com.example.projecthub.task.domain;
 import com.example.projecthub.tag.domain.Tag;
 import com.example.projecthub.user.domain.User;
 import com.example.projecthub.project.domain.Project;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLDelete;
@@ -87,6 +88,10 @@ public class Task {
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "task_tags", joinColumns = @JoinColumn(name = "task_id"), inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private Set<Tag> tags = new HashSet<>();
+
+    @Column(name = "search_text", columnDefinition = "tsvector")
+    @JsonIgnore
+    private String searchText;
 
     @PreRemove
     public void preRemove() {
@@ -250,6 +255,14 @@ public class Task {
 
     public void setTags(Set<Tag> tags) {
         this.tags = tags;
+    }
+
+    public String getSearchText() {
+        return searchText;
+    }
+
+    public void setSearchText(String searchText) {
+        this.searchText = searchText;
     }
 
     @Override

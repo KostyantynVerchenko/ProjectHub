@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -220,5 +221,15 @@ public class TaskService {
         taskPermissionService.assertCanViewTask(task, user);
 
         return task;
+    }
+
+    public List<TaskResponse> searchTasks(String q) {
+        if (q == null || q.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Task> found = taskRepository.searchByPlainQuery(q.trim());
+
+        return found.stream().map(TaskResponse::new).toList();
     }
 }
