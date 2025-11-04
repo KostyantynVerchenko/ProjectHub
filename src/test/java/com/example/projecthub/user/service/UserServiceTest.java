@@ -8,6 +8,7 @@ import com.example.projecthub.user.domain.User;
 import com.example.projecthub.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -38,43 +39,33 @@ class UserServiceTest {
     private UserService userService;
 
     @Test
-    void resisterUser() {
+    void registerUser() {
         String email = "example@email.com";
         String rawPassword = "123456789";
         String encodedPassword = "encoded123456789";
 
-        User user = new User();
-        user.setEmail(email);
-
         Role role = new Role();
         role.setName(RoleName.ROLE_USER);
 
-        Role roleAdmin = new Role();
-        roleAdmin.setName(RoleName.ROLE_ADMIN);
-
         when(passwordEncoder.encode(rawPassword)).thenReturn(encodedPassword);
         when(roleService.findByName(RoleName.ROLE_USER)).thenReturn(role);
-        when(userRepository.save(any(User.class))).thenAnswer(i -> {
-            User u = i.getArgument(0);
-            u.setId(1L);
-            return u;
-        });
-        when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
+
+        when(userRepository.existsByEmail(email)).thenReturn(false);
 
         userService.registerUser(email, rawPassword, "FirstName", "LastName", "DisplayName");
 
         verify(passwordEncoder).encode(rawPassword);
         verify(roleService).findByName(RoleName.ROLE_USER);
-        verify(userRepository).save(any(User.class));
-        verify(notificationService).sendSystemNotification(any(), anyMap());
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        User savedUser = userCaptor.getValue();
 
-        Optional<User> userOptional = userRepository.findByEmail(email);
-        assertTrue(userOptional.isPresent());
-        assertEquals(email, userOptional.get().getEmail());
-        assertNotEquals(rawPassword, encodedPassword);
+        verify(notificationService).sendSystemNotification(eq(savedUser), anyMap());
 
-        assertTrue(user.getRoles().contains(role));
-        assertFalse(user.getRoles().contains(roleAdmin));
+        assertEquals(email, savedUser.getEmail());
+        assertEquals(encodedPassword, savedUser.getPasswordHash());
+        assertTrue(savedUser.getRoles().contains(role));
+        assertEquals(1, savedUser.getRoles().size());
     }
 
     @Test
@@ -82,10 +73,7 @@ class UserServiceTest {
         String email = "example@email.com";
         String password = "987654321";
 
-        User existingUser = new User();
-        existingUser.setEmail(email);
-
-        when(userRepository.findByEmail(email)).thenReturn(Optional.of(existingUser));
+        when(userRepository.existsByEmail(email)).thenReturn(true);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
             userService.registerUser(email, password, "FirstName", "LastName", "DisplayName");
